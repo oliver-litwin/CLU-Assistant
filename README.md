@@ -1,8 +1,34 @@
-# C.L.U.
+<p align="center">
+  <img src="docs/assets/logo.png" alt="C.L.U. logo" width="200">
+</p>
 
-**Codified Likeness Utility**: a private AI assistant for the Mac. It runs a local model through [Ollama](https://ollama.com), keeps your chats and memory on your computer, and can do real work on your Mac with your approval.
+<h1 align="center">C.L.U.</h1>
 
-Native SwiftUI, built for macOS 26 (Tahoe) with Liquid Glass, light and dark appearance, VoiceOver, Reduce Motion and Reduce Transparency support.
+<p align="center">
+  <strong>Codified Likeness Utility</strong><br>
+  A private AI assistant for the Mac.<br>
+  Local models. Your memory. Your machine.
+</p>
+
+<p align="center">
+  <img alt="macOS 26 or later" src="https://img.shields.io/badge/macOS-26%2B-000000?style=flat-square&logo=apple&logoColor=white">
+  <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-M1%2B-000000?style=flat-square">
+  <img alt="Swift" src="https://img.shields.io/badge/Swift-SwiftUI-000000?style=flat-square&logo=swift&logoColor=white">
+  <img alt="Runs on Ollama" src="https://img.shields.io/badge/runs%20on-Ollama-000000?style=flat-square&logo=ollama&logoColor=white">
+  <img alt="Data stays on your Mac" src="https://img.shields.io/badge/data-stays%20on%20your%20Mac-000000?style=flat-square">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-000000?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> &nbsp;·&nbsp;
+  <a href="#system-requirements">Requirements</a> &nbsp;·&nbsp;
+  <a href="#build-and-install">Install</a> &nbsp;·&nbsp;
+  <a href="#privacy-summary">Privacy</a>
+</p>
+
+<br>
+
+C.L.U. runs a local AI model through [Ollama](https://ollama.com), keeps your chats and memory on your computer, and can do real work on your Mac with your approval. It's a native SwiftUI app built for macOS 26 Tahoe, with Liquid Glass, light and dark appearance, and VoiceOver, Reduce Motion and Reduce Transparency support.
 
 ## Features
 
@@ -14,19 +40,31 @@ Native SwiftUI, built for macOS 26 (Tahoe) with Liquid Glass, light and dark app
 - **Attention Board (optional).** Read-only Gmail and Drive triage using your own Google OAuth client.
 - **Mac-native.** Settings window, menu bar extra (right-click for Quit), Dock menu, global ⌥Space shortcut, keyboard shortcuts for everything in the menus.
 
-## Requirements
+## System requirements
 
-- macOS 26 or later, Apple silicon recommended
-- Xcode 26 or later (to build)
-- [Ollama](https://ollama.com/download)
+C.L.U. itself is light: about 130 MB of memory while running. What your Mac needs depends almost entirely on the AI model, which Ollama keeps in memory while you chat. These are estimates.
 
-On first launch C.L.U. checks for Ollama and offers to download a recommended model sized for your Mac (`qwen3:8b` with 16 GB of memory or more, `qwen3:4b` otherwise). You can pick any installed model in Settings.
+| | Minimum | Recommended | Power user |
+| --- | --- | --- | --- |
+| **Mac** | Any Apple silicon Mac (M1 or later) | Apple silicon | M-series Pro, Max or Ultra |
+| **Memory (RAM)** | 8 GB | 16 GB | 32 GB or more |
+| **macOS** | 26 Tahoe | 26 Tahoe or later | 26 Tahoe or later |
+| **Free disk space** | 6 GB | 10 GB | 20 GB |
+| **Model** | `qwen3:4b` (2.5 GB) | `qwen3:8b` (5.2 GB) | `qwen3:14b` (9.3 GB) |
+| **Context window** | 8K tokens | 16K tokens | 16K tokens |
+| **Good for** | Quick questions, short tasks | Everyday use, writing, coding help | Harder reasoning, longer documents |
+
+- **First launch picks the model for you.** C.L.U. checks your Mac's memory and offers to download `qwen3:8b` on 16 GB or more, `qwen3:4b` otherwise. You can switch to any installed model in Settings.
+- **Rule of thumb:** choose a model whose download size is no more than about half your Mac's memory, so macOS and the model's working memory still fit.
+- **Smart recall** adds a 274 MB embedding model and very little memory.
+- **Intel Macs:** macOS 26 still runs on a few late Intel models, but local models run far more slowly without Apple silicon. Not recommended.
+- **Building from source** also needs Xcode 26 or later and [Ollama](https://ollama.com/download).
 
 ## Build and install
 
 ```bash
-git clone <this repo>
-cd CLU-Swift
+git clone https://github.com/oliver-litwin/C.L.U.-Assistant.git
+cd C.L.U.-Assistant
 ./build-app.command
 ```
 
