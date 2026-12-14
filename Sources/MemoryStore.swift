@@ -15,7 +15,19 @@ import Foundation
 enum MemoryStore {
 
     static var path: String {
-        NSString(string: "~/CLU-memory.md").expandingTildeInPath
+        if DemoMode.isOn {
+            return SessionStore.directory.appendingPathComponent("memory-demo.md").path
+        }
+        return NSString(string: "~/CLU-memory.md").expandingTildeInPath
+    }
+
+    /// Demo mode gets its own sample memory file.
+    static func seedDemoIfNeeded() {
+        guard DemoMode.isOn, !exists else { return }
+        try? FileManager.default.createDirectory(at: SessionStore.directory, withIntermediateDirectories: true,
+                                                 attributes: [.posixPermissions: 0o700])
+        try? DemoMode.sampleMemory.write(toFile: path, atomically: true, encoding: .utf8)
+        restrictPermissions()
     }
 
     static let starterContent = "# C.L.U. Memory\nSeparate entries with ---\n"

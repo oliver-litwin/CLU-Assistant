@@ -98,8 +98,8 @@ struct WindowConfigurator: NSViewRepresentable {
         // 5. A soft shadow reads as "floating glass" against the desktop.
         window.hasShadow = true
 
-        // 6. Follow the system Light / Dark setting (HIG: support both appearances).
-        window.appearance = nil
+        // 6. Appearance is set app-wide from Settings (System / Light / Dark);
+        //    nothing is forced per window.
     }
 }
 

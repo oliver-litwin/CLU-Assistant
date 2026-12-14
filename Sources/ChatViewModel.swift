@@ -90,6 +90,18 @@ final class ChatViewModel: ObservableObject {
             .split(separator: " ").first.map(String.init) ?? ""
     }
 
+    /// "system", "light" or "dark".
+    @AppStorage("clu.appearance") var appearance = "system"
+
+    /// Applies the appearance setting to every window, sheet and the Settings window.
+    func applyAppearance() {
+        switch appearance {
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        case "dark":  NSApp.appearance = NSAppearance(named: .darkAqua)
+        default:      NSApp.appearance = nil   // follow System Settings
+        }
+    }
+
     /// True when the configured Ollama server is on this Mac.
     var ollamaIsLocal: Bool { OllamaService.isLocal(urlString: ollamaURL) }
 
@@ -147,6 +159,7 @@ final class ChatViewModel: ObservableObject {
             sessions = [legacy]
             SessionStore.save(sessions)
         }
+        MemoryStore.seedDemoIfNeeded()
         loadPersonas()
         requestNotificationPermission()
 

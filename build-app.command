@@ -17,6 +17,10 @@ ASSETS="$ROOT/Sources/Assets"
 LOG_DIR="${CLU_LOG_DIR:-$ROOT/.build}"
 mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/clu_build_output.txt"
+VERSION="2.1"
+# CLU_PACKAGE_ONLY=1 builds a shareable zip in dist/ instead of
+# installing, and never embeds private config (see package-release.command).
+PACKAGE_ONLY="${CLU_PACKAGE_ONLY:-0}"
 
 echo "▸ Cleaning stale build cache..."
 swift package clean 2>/dev/null || true
@@ -99,8 +103,8 @@ cat > "$APP/Contents/Info.plist" << 'PLIST'
     <key>CFBundleName</key>             <string>C.L.U.</string>
     <key>CFBundleDisplayName</key>      <string>C.L.U.</string>
     <key>CFBundlePackageType</key>      <string>APPL</string>
-    <key>CFBundleVersion</key>          <string>2.1</string>
-    <key>CFBundleShortVersionString</key><string>2.1</string>
+    <key>CFBundleVersion</key>          <string>__VERSION__</string>
+    <key>CFBundleShortVersionString</key><string>__VERSION__</string>
     <key>CFBundleIconFile</key>         <string>AppIcon</string>
     <key>NSPrincipalClass</key>         <string>NSApplication</string>
     <key>NSHighResolutionCapable</key>  <true/>
@@ -133,11 +137,12 @@ cat > "$APP/Contents/Info.plist" << 'PLIST'
 </dict>
 </plist>
 PLIST
+sed -i '' "s/__VERSION__/$VERSION/g" "$APP/Contents/Info.plist"
 
 # Google sign-in credentials for the Attention Board live OUTSIDE the source
 # tree so the code can be published safely. Embed them if the file exists.
 GOOGLE_CONFIG="${CLU_GOOGLE_CONFIG:-$ROOT/Config/google-oauth.env}"
-if [ -f "$GOOGLE_CONFIG" ]; then
+if [ "$PACKAGE_ONLY" != "1" ] && [ -f "$GOOGLE_CONFIG" ]; then
   # shellcheck disable=SC1090
   source "$GOOGLE_CONFIG"
   if [ -n "$GOOGLE_CLIENT_ID" ] && [ -n "$GOOGLE_CLIENT_SECRET" ]; then
@@ -149,6 +154,20 @@ fi
 
 echo "▸ Signing..."
 codesign --force --deep --sign - "$APP" 2>/dev/null && echo "▸ Signed (ad-hoc)." || echo "▸ Sign skipped."
+
+if [ "$PACKAGE_ONLY" = "1" ]; then
+  OUT_DIR="$ROOT/dist"
+  mkdir -p "$OUT_DIR"
+  ZIP="$OUT_DIR/C.L.U.-$VERSION-macOS-arm64.zip"
+  rm -f "$ZIP"
+  ( cd "$(dirname "$APP")" && rm -rf "C.L.U..app" && mv "$APP" "C.L.U..app" && \
+    ditto -c -k --sequesterRsrc --keepParent "C.L.U..app" "$ZIP" && rm -rf "C.L.U..app" )
+  shasum -a 256 "$ZIP" | tee "$ZIP.sha256"
+  echo ""
+  echo "  ✅ Release package: $ZIP"
+  echo "     (not installed; no private config embedded)"
+  exit 0
+fi
 
 echo "▸ Installing to /Applications/..."
 rm -rf "/Applications/C.L.U..app"

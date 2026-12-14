@@ -2,14 +2,14 @@
 
 ## Build & install (normal path)
 
-Double-click `build-app.command` in this folder (on this Mac, `~/Desktop/C.L.U./Scripts/build-clu-app.command` still works and calls it).
+Double-click `build-app.command` in the project folder (on this Mac, `~/Desktop/C.L.U./Scripts/build-clu-app.command` still works and calls it).
 It compiles with Xcode's toolchain, packages `C.L.U..app`, installs it to
 `/Applications`, and relaunches. If the build fails, the installed app is left
 untouched and the full log is at `~/Desktop/C.L.U./Logs/clu_build_output.txt`.
 
 ## Tests
 
-Double-click `run-tests.command`, or:
+Double-click `run-tests.command` in the project folder, or:
 
 ```bash
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test

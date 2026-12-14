@@ -30,7 +30,7 @@ enum SemanticMemory {
     }
 
     static var indexURL: URL {
-        SessionStore.directory.appendingPathComponent("memory-index.json")
+        SessionStore.directory.appendingPathComponent(DemoMode.isOn ? "memory-index-demo.json" : "memory-index.json")
     }
 
     // MARK: Retrieval

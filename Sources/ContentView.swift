@@ -72,6 +72,8 @@ struct ContentView: View {
                 openSettings()
             }
         }
+        .onAppear { vm.applyAppearance() }
+        .onChange(of: vm.appearance) { _, _ in vm.applyAppearance() }
         // First-run welcome (once; skippable).
         .sheet(isPresented: Binding(get: { !vm.hasOnboarded },
                                     set: { if !$0 { vm.hasOnboarded = true } })) {

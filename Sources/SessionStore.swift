@@ -31,7 +31,9 @@ enum SessionStore {
         return base.appendingPathComponent("CLU", isDirectory: true)
     }
 
-    static var fileURL: URL { directory.appendingPathComponent("sessions.json") }
+    static var fileURL: URL {
+        directory.appendingPathComponent(DemoMode.isOn ? "sessions-demo.json" : "sessions.json")
+    }
 
     private static func ensureDirectory() throws {
         let fm = FileManager.default
@@ -55,6 +57,8 @@ enum SessionStore {
             let aside = directory.appendingPathComponent("sessions.unreadable-\(stamp).json")
             try? fm.moveItem(at: fileURL, to: aside)
         }
+        // Demo mode starts from sample chats and never reads real ones.
+        if DemoMode.isOn { return DemoMode.sampleSessions() }
         // Legacy location (before December 2026).
         guard let data = UserDefaults.standard.data(forKey: key),
               let loaded = try? JSONDecoder().decode([SavedSession].self, from: data)
@@ -69,20 +73,20 @@ enum SessionStore {
             try data.write(to: fileURL, options: [.atomic])
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
             // Only drop the legacy copy once the new file reads back intact.
-            if UserDefaults.standard.object(forKey: key) != nil,
+            if !DemoMode.isOn, UserDefaults.standard.object(forKey: key) != nil,
                let check = try? Data(contentsOf: fileURL),
                (try? JSONDecoder().decode([SavedSession].self, from: check)) != nil {
                 UserDefaults.standard.removeObject(forKey: key)
             }
         } catch {
             // Disk problem: keep the chats somewhere rather than lose them.
-            UserDefaults.standard.set(data, forKey: key)
+            if !DemoMode.isOn { UserDefaults.standard.set(data, forKey: key) }
         }
     }
 
     static func clear() {
         try? FileManager.default.removeItem(at: fileURL)
-        UserDefaults.standard.removeObject(forKey: key)
+        if !DemoMode.isOn { UserDefaults.standard.removeObject(forKey: key) }
     }
 
     /// Newest first; keeps every pinned chat plus the newest

@@ -60,6 +60,18 @@ struct CLUSettingsView: View {
                         CLUFormField(label: "Your name", placeholder: "What should C.L.U. call you?", value: $vm.userName)
                     }
 
+                    // ── Appearance ────────────────────────────────────
+                    settingSection("APPEARANCE") {
+                        Picker("Appearance", selection: $vm.appearance) {
+                            Text("System").tag("system")
+                            Text("Light").tag("light")
+                            Text("Dark").tag("dark")
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .frame(maxWidth: 280, alignment: .leading)
+                    }
+
                     // ── Model ─────────────────────────────────────────
                     settingSection("MODEL") {
                         VStack(spacing: 10) {

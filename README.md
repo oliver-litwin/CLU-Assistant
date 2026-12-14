@@ -17,18 +17,59 @@
   <img alt="Runs on Ollama" src="https://img.shields.io/badge/runs%20on-Ollama-000000?style=flat-square&logo=ollama&logoColor=white">
   <img alt="Data stays on your Mac" src="https://img.shields.io/badge/data-stays%20on%20your%20Mac-000000?style=flat-square">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-000000?style=flat-square"></a>
+  <a href="https://github.com/oliver-litwin/C.L.U.-Assistant/actions/workflows/build.yml"><img alt="Build and test" src="https://img.shields.io/github/actions/workflow/status/oliver-litwin/C.L.U.-Assistant/build.yml?branch=main&style=flat-square&label=build&color=000000"></a>
 </p>
 
 <p align="center">
+  <a href="#download">Download</a> &nbsp;·&nbsp;
   <a href="#features">Features</a> &nbsp;·&nbsp;
   <a href="#system-requirements">Requirements</a> &nbsp;·&nbsp;
-  <a href="#build-and-install">Install</a> &nbsp;·&nbsp;
-  <a href="#privacy-summary">Privacy</a>
+  <a href="#build-and-install">Build</a> &nbsp;·&nbsp;
+  <a href="#privacy-summary">Privacy</a> &nbsp;·&nbsp;
+  <a href="SECURITY.md">Security</a>
 </p>
 
-<br>
+<p align="center">
+  <img src="docs/screenshots/demo.gif" alt="Asking C.L.U. a question: the reply arrives from a local model and the chat is titled automatically" width="760">
+</p>
 
 C.L.U. runs a local AI model through [Ollama](https://ollama.com), keeps your chats and memory on your computer, and can do real work on your Mac with your approval. It's a native SwiftUI app built for macOS 26 Tahoe, with Liquid Glass, light and dark appearance, and VoiceOver, Reduce Motion and Reduce Transparency support.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/chat-dark.png" alt="C.L.U. proposing a shell script with a Run button, in dark appearance" width="820">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/chat-light.png" alt="The same chat in light appearance"></td>
+    <td width="50%"><img src="docs/screenshots/welcome-dark.png" alt="The welcome screen with starter suggestions"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Light appearance</sub></td>
+    <td align="center"><sub>Welcome screen with starter suggestions</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/settings-light.png" alt="The Settings window" width="420"><br>
+  <sub>Settings: your name, appearance, model, Attention Board and Smart recall</sub>
+</p>
+
+<sub>Screenshots use demo mode, which shows sample chats only.</sub>
+
+## Download
+
+Get the latest **C.L.U.-2.1-macOS-arm64.zip** from [Releases](https://github.com/oliver-litwin/C.L.U.-Assistant/releases/latest), unzip it and drag **C.L.U..app** to Applications.
+
+The app is signed ad hoc, not notarized, so macOS blocks it the first time. To open it:
+
+1. Open C.L.U. once and dismiss the warning.
+2. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to C.L.U.
+3. Confirm with your password or Touch ID.
+
+You will also need [Ollama](https://ollama.com/download). On first launch C.L.U. checks for it and offers to download a model sized for your Mac. If you prefer not to run an unsigned app, [build it from source](#build-and-install) instead.
 
 ## Features
 
@@ -68,7 +109,15 @@ cd C.L.U.-Assistant
 ./build-app.command
 ```
 
-The script builds with Xcode's toolchain, packages `C.L.U..app`, signs it ad hoc, installs it to `/Applications` and relaunches it. If the build fails your installed copy is left untouched and the log is in `.build/clu_build_output.txt`.
+Other scripts in the project folder:
+
+| Script | What it does |
+| --- | --- |
+| `run-tests.command` | Runs the unit tests |
+| `package-release.command` | Builds a shareable zip in `dist/` without installing it or embedding any private config |
+| `demo-mode.command` | Relaunches C.L.U. with sample chats and sample memory, for screenshots. Your real data is untouched |
+
+The build script builds with Xcode's toolchain, packages `C.L.U..app`, signs it ad hoc, installs it to `/Applications` and relaunches it. If the build fails your installed copy is left untouched and the log is in `.build/clu_build_output.txt`.
 
 Environment variables:
 
@@ -110,12 +159,15 @@ GOOGLE_CLIENT_SECRET="..."
 | `Sources/SidebarView.swift`, `MainContentView.swift`, `MessageViews.swift` | Chat interface |
 | `Sources/SettingsView.swift`, `OnboardingView.swift` | Settings window and first-run welcome |
 | `Sources/Theme.swift` | Colours, materials, glass and button styles |
+| `Sources/DemoMode.swift` | Sample chats and memory for demo mode |
 | `Sources/ChatViewModel.swift` | Chat state, sending, streaming, sessions, personas |
 | `Sources/OllamaService.swift` | Ollama client: chat streaming, model pulls, context budget |
 | `Sources/SessionStore.swift`, `MemoryStore.swift`, `SemanticMemory.swift` | Storage and memory retrieval |
 | `Sources/DispatchManager.swift`, `ProcessRunner.swift`, `Permissions.swift` | The approval gate for running code |
 | `Sources/Attention*.swift`, `GoogleOAuthService.swift` | Attention Board |
-| `build-app.command` | Build, package and install script |
+| `build-app.command`, `package-release.command`, `run-tests.command`, `demo-mode.command` | Build, release, test and demo scripts |
+| `.github/workflows/build.yml` | Builds and tests every push on GitHub's macOS 26 runners |
+| `docs/` | Security design, setup notes, internal design notes, screenshots |
 
 ## Privacy summary
 
@@ -126,6 +178,14 @@ GOOGLE_CLIENT_SECRET="..."
 | Prompts and replies | Ollama at the URL in Settings (this Mac by default) |
 | Web search queries | Serper, only if you add a key |
 | Gmail and Drive | Read directly from Google, only if you sign in |
+
+## Security
+
+C.L.U. runs AI-written code, so every action goes through one approval gate, high-risk code always asks first, and web content can never trigger code on its own. Read the [security design and threat model](docs/SECURITY_DESIGN.md), and report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 
