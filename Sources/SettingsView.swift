@@ -21,6 +21,8 @@ struct CLUSettingsView: View {
     @State private var searchKeyInput: String = ""
     @State private var searchConfigured: Bool = SearchService.shared.isConfigured
     @State private var showClearConfirm: Bool = false
+    @State private var showMemoryManager: Bool = false
+    @State private var showWritingStyle: Bool = false
 
     private let totalRAMGB = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824
     private let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
@@ -58,6 +60,35 @@ struct CLUSettingsView: View {
                     // ── You ───────────────────────────────────────────
                     settingSection("YOU") {
                         CLUFormField(label: "Your name", placeholder: "What should C.L.U. call you?", value: $vm.userName)
+                    }
+
+                    // ── Writing style ─────────────────────────────────
+                    settingSection("WRITING STYLE") {
+                        HStack(spacing: 12) {
+                            Image(systemName: "pencil.line")
+                                .font(.system(size: 14))
+                                .foregroundColor(Color.cluInk.opacity(vm.styleGuide != nil && vm.writingStyleOn ? 0.80 : 0.40))
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(vm.styleGuide == nil ? "Write like me"
+                                     : (vm.writingStyleOn ? "On: drafts sound like you" : "Off"))
+                                    .font(.callout.weight(.medium)).foregroundColor(.cluInk)
+                                Text("Learns from a few things you\u{2019}ve written, then drafts emails and messages in your voice.")
+                                    .font(.subheadline).foregroundColor(Color.cluInk.opacity(0.55))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 8)
+                            if vm.styleGuide != nil {
+                                Toggle("Use my writing style", isOn: $vm.writingStyleOn)
+                                    .toggleStyle(.switch).labelsHidden().controlSize(.small)
+                            }
+                            Button(vm.styleGuide == nil ? "Set Up\u{2026}" : "Edit\u{2026}") { showWritingStyle = true }
+                                .buttonStyle(CLUSecondaryButtonStyle())
+                        }
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 9).fill(Color.cluInk.opacity(0.04))
+                            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.cluInk.opacity(0.09))))
+                        .sheet(isPresented: $showWritingStyle) { WritingStyleView(vm: vm) }
                     }
 
                     // ── Appearance ────────────────────────────────────
@@ -195,11 +226,14 @@ struct CLUSettingsView: View {
                                         .foregroundColor(Color.cluInk.opacity(0.6))
                                     Text(memExists
                                          ? "\(memEntries) entr\(memEntries == 1 ? "y" : "ies") · top matches injected per turn"
-                                         : "File not found — tap Open to create it")
+                                         : "No memories yet. Choose Manage to add some.")
                                         .font(.subheadline)
                                         .foregroundColor(Color.cluInk.opacity(memExists ? 0.55 : 0.40))
                                 }
                                 Spacer()
+                                Button("Manage\u{2026}") { showMemoryManager = true }
+                                    .buttonStyle(CLUSecondaryButtonStyle())
+                                    .help("Browse, search, add, edit and delete memories")
                                 Button("Open") {
                                     if !MemoryStore.exists {
                                         MemoryStore.ensureExists()
@@ -208,7 +242,9 @@ struct CLUSettingsView: View {
                                     NSWorkspace.shared.open(URL(fileURLWithPath: MemoryStore.path))
                                 }
                                 .font(.callout.weight(.medium)).foregroundColor(.cluMuted).buttonStyle(.plain)
+                                .help("Open the memory file in your text editor")
                             }
+                            .sheet(isPresented: $showMemoryManager, onDismiss: refreshStats) { MemoryManagerView() }
                             .padding(12)
                             .background(RoundedRectangle(cornerRadius: 9).fill(Color.cluInk.opacity(0.04))
                                 .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.cluInk.opacity(0.09))))

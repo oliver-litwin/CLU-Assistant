@@ -142,6 +142,59 @@ final class OllamaService {
         return OllamaError(message: "Ollama returned HTTP \(status)\(detail.map { ": \($0)" } ?? ".")")
     }
 
+    // MARK: - One-shot completion
+
+    /// Non-streaming completion for background jobs (style notes and the
+    /// like). Asks the model not to think first; models that don't know the
+    /// option get the request again without it.
+    func complete(prompt: String, maxTokens: Int = 800, temperature: Double = 0.3,
+                  contextTokens: Int = 8192, timeout: TimeInterval = 180) async throws -> String {
+        do {
+            return try await completeOnce(prompt: prompt, maxTokens: maxTokens, temperature: temperature,
+                                          contextTokens: contextTokens, timeout: timeout, disableThinking: true)
+        } catch let error as OllamaError where error.message.lowercased().contains("think") {
+            return try await completeOnce(prompt: prompt, maxTokens: maxTokens, temperature: temperature,
+                                          contextTokens: contextTokens, timeout: timeout, disableThinking: false)
+        }
+    }
+
+    private func completeOnce(prompt: String, maxTokens: Int, temperature: Double,
+                              contextTokens: Int, timeout: TimeInterval, disableThinking: Bool) async throws -> String {
+        guard let url = URL(string: "\(baseURL)/api/generate") else {
+            throw OllamaError(message: "The Ollama address in Settings isn't a valid URL.")
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.timeoutInterval = timeout
+        var body: [String: Any] = [
+            "model": modelName,
+            "prompt": prompt,
+            "stream": false,
+            "options": ["temperature": temperature, "num_predict": maxTokens, "num_ctx": contextTokens]
+        ]
+        if disableThinking { body["think"] = false }
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        let (data, response) = try await URLSession.shared.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 else {
+            throw Self.httpError(status: status, body: String(decoding: data, as: UTF8.self), model: modelName)
+        }
+        guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let text = json["response"] as? String else {
+            throw OllamaError(message: "Ollama sent a reply C.L.U. couldn't read.")
+        }
+        return Self.removingThinking(text)
+    }
+
+    /// Drops `<think>…</think>` blocks some models emit before the answer.
+    static func removingThinking(_ text: String) -> String {
+        text.replacingOccurrences(of: "<think>[\\s\\S]*?</think>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "^[\\s\\S]*?</think>", with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     // MARK: - One-shot title generation
 
     /// Returns a cleaned 3–5 word title, or nil if Ollama is unavailable.

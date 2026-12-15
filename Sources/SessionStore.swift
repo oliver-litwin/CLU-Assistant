@@ -70,8 +70,7 @@ enum SessionStore {
         guard let data = try? JSONEncoder().encode(sessions) else { return }
         do {
             try ensureDirectory()
-            try data.write(to: fileURL, options: [.atomic])
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+            try PrivateFile.write(data, to: fileURL)
             // Only drop the legacy copy once the new file reads back intact.
             if !DemoMode.isOn, UserDefaults.standard.object(forKey: key) != nil,
                let check = try? Data(contentsOf: fileURL),

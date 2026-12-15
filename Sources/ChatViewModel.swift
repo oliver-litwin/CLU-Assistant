@@ -92,6 +92,9 @@ final class ChatViewModel: ObservableObject {
 
     /// "system", "light" or "dark".
     @AppStorage("clu.appearance") var appearance = "system"
+    /// "Write like me": style notes learned from the user's own writing.
+    @AppStorage(StyleProfile.enabledKey) var writingStyleOn = true
+    @Published private(set) var styleGuide: String? = StyleProfile.load()
 
     /// Applies the appearance setting to every window, sheet and the Settings window.
     func applyAppearance() {
@@ -187,6 +190,30 @@ final class ChatViewModel: ObservableObject {
         }
     }
 
+    // MARK: - Writing style
+
+    /// Turns pasted samples into style notes with the selected local model.
+    func learnWritingStyle(from samples: String) async throws -> String {
+        let service = OllamaService(baseURL: ollamaURL, modelName: modelName)
+        let raw = try await service.complete(prompt: StyleProfile.learningPrompt(samples: samples), maxTokens: 1200)
+        let guide = StyleProfile.cleanGuide(raw)
+        guard !guide.isEmpty else {
+            throw OllamaError(message: "The model didn't return any style notes. Try again, or add a few more samples.")
+        }
+        return guide
+    }
+
+    func saveWritingStyle(_ guide: String) throws {
+        try StyleProfile.save(guide)
+        styleGuide = StyleProfile.load()
+        writingStyleOn = true
+    }
+
+    func removeWritingStyle() {
+        StyleProfile.remove()
+        styleGuide = nil
+    }
+
     // MARK: - System prompt
 
     private var systemPrompt: String {
@@ -248,6 +275,11 @@ final class ChatViewModel: ObservableObject {
         }
 
         // Memory is injected per-send after keyword matching — not here.
+
+        if writingStyleOn {
+            let name = userName.trimmingCharacters(in: .whitespacesAndNewlines)
+            base += StyleProfile.promptSection(guide: styleGuide, owner: name.isEmpty ? "the user" : firstName)
+        }
 
         if let folderContent = indexedFolderContent, let folderName = indexedFolderName {
             base += "\n\n## Indexed Folder: \(folderName)\n\(folderContent.prefix(30000))"

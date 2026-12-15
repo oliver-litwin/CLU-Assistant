@@ -40,7 +40,7 @@ enum SemanticMemory {
     static func relevantContext(for query: String, baseURL: String, limit: Int = 10) async -> String? {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedQuery.isEmpty, let raw = MemoryStore.readRaw() else { return nil }
-        let entries = MemoryStore.entries(from: raw)
+        let entries = MemoryStore.userEntries(from: raw)
         guard !entries.isEmpty else { return nil }
 
         var index = loadIndex()
