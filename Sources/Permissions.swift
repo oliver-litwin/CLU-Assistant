@@ -73,7 +73,9 @@ final class PermissionsManager: ObservableObject {
 
     @Published private(set) var accessibilityTrusted: Bool = AXIsProcessTrusted()
 
-    private var pollTimer: Timer?
+    /// Touched only on the main thread; also invalidated from deinit.
+
+    nonisolated(unsafe) private var pollTimer: Timer?
 
     private init() {
         startPolling()
