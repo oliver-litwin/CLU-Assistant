@@ -61,7 +61,7 @@ CLU runs a local AI model through [Ollama](https://ollama.com), keeps your chats
 
 ## Download
 
-Get the latest **CLU-macOS-arm64.zip** from [Releases](https://github.com/oliver-litwin/CLU-Assistant/releases/latest), unzip it and drag **CLU.app** to Applications.
+Get the latest **CLU-<version>-macOS-arm64.zip** from [Releases](https://github.com/oliver-litwin/CLU-Assistant/releases/latest), unzip it and drag **CLU.app** to Applications.
 
 The app is signed ad hoc, not notarized, so macOS blocks it the first time. To open it:
 
@@ -174,7 +174,7 @@ GOOGLE_CLIENT_SECRET="..."
 | `Sources/DispatchManager.swift`, `ProcessRunner.swift`, `Permissions.swift` | The approval gate for running code |
 | `Sources/Attention*.swift`, `GoogleOAuthService.swift` | Attention Board |
 | `build-app.command`, `package-release.command`, `run-tests.command`, `demo-mode.command` | Build, release, test and demo scripts |
-| `.github/workflows/` | Build and test on every push, CodeQL scanning |
+| `.github/workflows/` | Build and test on every push, CodeQL scanning, and release builds when a version tag is pushed |
 | `docs/` | Security design, setup notes, internal design notes, screenshots |
 
 ## Privacy summary
