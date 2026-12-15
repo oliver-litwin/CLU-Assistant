@@ -1,0 +1,52 @@
+name: Bug report
+description: Something isn't working as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **For security problems, don't use this form:** report them privately as described in SECURITY.md.
+        Please don't paste private chats, memory or credentials.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Quick Ask with ⌥Space
+        2. Type …
+        3. See …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: C.L.U. version
+      description: C.L.U. > About C.L.U., or the top of Settings
+      placeholder: "2.2"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac
+      placeholder: "macOS 26.1, MacBook Air M2, 16 GB"
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model and Ollama version
+      placeholder: "qwen3:8b, Ollama 0.13"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines from ~/Library/Logs/CLU/dispatch.log or the build log, with anything private removed.
+      render: text

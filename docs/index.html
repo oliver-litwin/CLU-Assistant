@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C.L.U. · A private AI assistant for the Mac</title>
+<meta name="description" content="C.L.U. runs a local AI model on your Mac. Your chats, memory and files stay on your computer. Free and open source.">
+<meta property="og:title" content="C.L.U. · A private AI assistant for the Mac">
+<meta property="og:description" content="Local models. Your memory. Your machine. Free and open source for macOS 26.">
+<meta property="og:image" content="https://oliver-litwin.github.io/C.L.U.-Assistant/assets/social-preview.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/logo.png">
+<style>
+  :root {
+    --ink: #f5f5f7; --paper: #000; --muted: rgba(245,245,247,.62); --line: rgba(245,245,247,.12);
+    --card: rgba(245,245,247,.05); --shadow: 0 30px 80px rgba(0,0,0,.6);
+    color-scheme: dark light;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --ink: #1d1d1f; --paper: #fff; --muted: rgba(29,29,31,.64); --line: rgba(29,29,31,.12);
+            --card: rgba(29,29,31,.035); --shadow: 0 30px 80px rgba(0,0,0,.14); }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+         -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: saturate(180%) blur(20px);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        background: color-mix(in srgb, var(--paper) 72%, transparent); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 28px; height: 52px; font-size: 14px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; margin-right: auto; }
+  nav .brand img { width: 22px; height: 22px; border-radius: 5px; }
+  nav a { text-decoration: none; color: var(--muted); }
+  nav a:hover, nav a:focus-visible { color: var(--ink); }
+  nav .brand { color: var(--ink); }
+  @media (max-width: 640px) { nav .links a:not(.gh) { display: none; } }
+
+  header { text-align: center; padding: 96px 0 56px; }
+  header .logo { width: 132px; height: 132px; border-radius: 30px; box-shadow: var(--shadow); }
+  h1 { font-size: clamp(44px, 8vw, 80px); line-height: 1.02; letter-spacing: -.035em; margin: 28px 0 12px; font-weight: 700; }
+  .lede { font-size: clamp(19px, 2.6vw, 24px); color: var(--muted); max-width: 680px; margin: 0 auto; line-height: 1.4; }
+  .ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 34px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 980px;
+         font-weight: 600; font-size: 16px; text-decoration: none; border: 1px solid var(--line); }
+  .btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .btn:hover { opacity: .86; }
+  .btn:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, var(--ink) 55%, transparent); outline-offset: 3px; }
+  .fine { font-size: 13px; color: var(--muted); margin-top: 14px; }
+
+  .hero-shot { margin: 8px auto 0; max-width: 980px; }
+  .hero-shot img { width: 100%; height: auto; display: block; border-radius: 14px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .hero-shot .light { display: none; }
+  @media (prefers-color-scheme: light) { .hero-shot .dark { display: none; } .hero-shot .light { display: block; } }
+
+  section.wrap { margin-top: 128px; scroll-margin-top: 72px; }
+  .hero-shot.wrap { margin-top: 8px; }
+  h2 { font-size: clamp(32px, 4.6vw, 48px); letter-spacing: -.025em; line-height: 1.08; margin: 0 0 14px; }
+  .sub { color: var(--muted); font-size: 20px; max-width: 700px; margin: 0 0 40px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px 26px 24px; }
+  .card h3 { margin: 0 0 6px; font-size: 19px; letter-spacing: -.01em; }
+  .card p { margin: 0; color: var(--muted); font-size: 16px; }
+  .card .k { display: inline-block; font: 600 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .04em;
+             padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); margin-bottom: 14px; color: var(--muted); }
+  kbd, code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .88em; }
+  code { background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+
+  .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+  .split img { width: 100%; max-height: 520px; object-fit: cover; object-position: top; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+  ul.checks { list-style: none; padding: 0; margin: 0; }
+  ul.checks li { padding: 12px 0 12px 30px; border-top: 1px solid var(--line); position: relative; }
+  ul.checks li::before { content: ""; position: absolute; left: 4px; top: 20px; width: 10px; height: 10px; border-radius: 50%;
+                         border: 2px solid var(--ink); }
+  ul.checks li strong { display: block; }
+  ul.checks li span { color: var(--muted); font-size: 16px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; }
+  thead th { color: var(--muted); font-weight: 500; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px;
+             grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  ol.steps li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  ol.steps li::before { content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+                        background: var(--ink); color: var(--paper); font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+  ol.steps p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; overflow-x: auto; font-size: 14px; }
+
+  footer { margin-top: 110px; padding: 32px 0 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; gap: 22px; flex-wrap: wrap; align-items: center; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--ink); }
+  footer .spacer { margin-left: auto; }
+</style>
+</head>
+<body>
+
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/logo.png" alt="">C.L.U.</a>
+    <span class="links" style="display:flex;gap:26px">
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#requirements">Requirements</a>
+      <a href="#install">Install</a>
+      <a class="gh" href="https://github.com/oliver-litwin/C.L.U.-Assistant">GitHub</a>
+    </span>
+  </div>
+</nav>
+
+<main id="top">
+  <header class="wrap">
+    <img class="logo" src="assets/logo.png" alt="C.L.U. app icon" width="132" height="132">
+    <h1>Your AI.<br>On your Mac.</h1>
+    <p class="lede">C.L.U. is a private assistant that runs a local AI model on your Mac. Your chats, memory and files never leave your computer.</p>
+    <div class="ctas">
+      <a class="btn primary" href="https://github.com/oliver-litwin/C.L.U.-Assistant/releases/latest">Download for Mac</a>
+      <a class="btn" href="https://github.com/oliver-litwin/C.L.U.-Assistant">View the source</a>
+    </div>
+    <p class="fine">Free and open source · macOS 26 Tahoe · Apple silicon · Runs on <a href="https://ollama.com">Ollama</a></p>
+  </header>
+
+  <div class="wrap hero-shot">
+    <img class="dark" src="screenshots/chat-dark.png" alt="C.L.U. in dark appearance, proposing a shell script with a Run button" width="1458" height="992">
+    <img class="light" src="screenshots/chat-light.png" alt="C.L.U. in light appearance, proposing a shell script with a Run button" width="1458" height="992" loading="lazy">
+  </div>
+
+  <section id="features" class="wrap" aria-labelledby="features-h">
+    <h2 id="features-h">Everything you'd want from an assistant.<br>Nothing you'd have to give up.</h2>
+    <p class="sub">A native SwiftUI app with Liquid Glass, built to feel like part of macOS.</p>
+    <div class="grid">
+      <div class="card"><span class="k">⌥ SPACE</span><h3>Quick Ask, from anywhere</h3><p>A floating panel over whatever you're doing. Select text in any app and choose Services › Ask C.L.U. to summarise, explain or reply to it.</p></div>
+      <div class="card"><span class="k">FILES</span><h3>Chat with your documents</h3><p>Drop in a folder of notes, PDFs or Word files. C.L.U. finds the passages that answer your question and tells you which file they came from.</p></div>
+      <div class="card"><span class="k">TOOLS</span><h3>Looks things up itself</h3><p>It can open folders, read documents and search with Spotlight on its own. Read-only, and never your keys, passwords, mail or messages.</p></div>
+      <div class="card"><span class="k">MEMORY</span><h3>Remembers what matters</h3><p>Save anything to memory and C.L.U. brings it up when it's relevant, matched by meaning. Browse and edit it all in Settings.</p></div>
+      <div class="card"><span class="k">STYLE</span><h3>Writes like you</h3><p>Paste a few emails or messages. C.L.U. learns your tone and drafts things you'll send as yourself in your own voice.</p></div>
+      <div class="card"><span class="k">RUN</span><h3>Does real work, with your say-so</h3><p>It can run shell, Python and AppleScript it writes. Risky actions always ask first, and every action is logged.</p></div>
+    </div>
+  </section>
+
+  <section id="privacy" class="wrap" aria-labelledby="privacy-h">
+    <div class="split">
+      <div>
+        <h2 id="privacy-h">Private by design.</h2>
+        <p class="sub">No account. No cloud. No subscription. The model runs on your Mac through Ollama.</p>
+        <ul class="checks">
+          <li><strong>Stays on your Mac</strong><span>Chats, memory and style notes are stored in files only your user account can read. Turn on AES-256 encryption with one switch.</span></li>
+          <li><strong>One gate for every action</strong><span>Code only runs through a single approval gate. High-risk commands always ask, whatever the settings.</span></li>
+          <li><strong>Built for prompt injection</strong><span>Web pages, documents and selected text are fenced off as untrusted. Hidden text is stripped, and nothing they say can run code on its own.</span></li>
+          <li><strong>Tested and scanned</strong><span>Every change runs 74 automated tests, including attack cases, and CodeQL code scanning. <a href="https://github.com/oliver-litwin/C.L.U.-Assistant/blob/main/docs/SECURITY_DESIGN.md">Read the threat model.</a></span></li>
+        </ul>
+      </div>
+      <img src="screenshots/settings-light.png" alt="The C.L.U. Settings window" width="1009" height="1412" loading="lazy">
+    </div>
+  </section>
+
+  <section id="requirements" class="wrap" aria-labelledby="req-h">
+    <h2 id="req-h">What you need.</h2>
+    <p class="sub">C.L.U. itself uses about 130 MB. The model is what needs memory, and C.L.U. picks one that fits your Mac.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">Minimum</th><th scope="col">Recommended</th><th scope="col">Power user</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Mac</th><td>Apple silicon (M1 or later)</td><td>Apple silicon</td><td>M-series Pro, Max or Ultra</td></tr>
+          <tr><th scope="row">Memory</th><td>8 GB</td><td>16 GB</td><td>32 GB or more</td></tr>
+          <tr><th scope="row">macOS</th><td>26 Tahoe</td><td>26 Tahoe or later</td><td>26 Tahoe or later</td></tr>
+          <tr><th scope="row">Free disk</th><td>6 GB</td><td>10 GB</td><td>20 GB</td></tr>
+          <tr><th scope="row">Model</th><td><code>qwen3:4b</code></td><td><code>qwen3:8b</code></td><td><code>qwen3:14b</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="install" class="wrap" aria-labelledby="install-h">
+    <h2 id="install-h">Up and running in minutes.</h2>
+    <p class="sub">C.L.U. walks you through it on first launch.</p>
+    <ol class="steps">
+      <li><strong>Get Ollama</strong><p>Download it free from <a href="https://ollama.com/download">ollama.com</a>. It runs the AI model on your Mac.</p></li>
+      <li><strong>Download C.L.U.</strong><p>Unzip the <a href="https://github.com/oliver-litwin/C.L.U.-Assistant/releases/latest">latest release</a> and drag it to Applications.</p></li>
+      <li><strong>Open it</strong><p>It isn't notarized yet, so approve it once in System Settings › Privacy &amp; Security › Open Anyway.</p></li>
+      <li><strong>Pick a model</strong><p>C.L.U. suggests one sized for your Mac and downloads it with one click.</p></li>
+    </ol>
+    <p class="sub" style="margin-top:40px;margin-bottom:12px">Prefer to build it yourself?</p>
+    <pre><code>git clone https://github.com/oliver-litwin/C.L.U.-Assistant.git
+cd C.L.U.-Assistant
+./build-app.command</code></pre>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>C.L.U. · Codified Likeness Utility · by Oliver Litwin</span>
+    <span class="spacer"></span>
+    <a href="https://github.com/oliver-litwin/C.L.U.-Assistant">GitHub</a>
+    <a href="https://github.com/oliver-litwin/C.L.U.-Assistant/blob/main/docs/SECURITY_DESIGN.md">Security</a>
+    <a href="https://github.com/oliver-litwin/C.L.U.-Assistant/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/oliver-litwin/C.L.U.-Assistant/blob/main/LICENSE">MIT licence</a>
+  </div>
+</footer>
+</body>
+</html>

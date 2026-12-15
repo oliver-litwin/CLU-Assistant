@@ -17,7 +17,7 @@ ASSETS="$ROOT/Sources/Assets"
 LOG_DIR="${CLU_LOG_DIR:-$ROOT/.build}"
 mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/clu_build_output.txt"
-VERSION="2.1"
+VERSION="2.2"
 # CLU_PACKAGE_ONLY=1 builds a shareable zip in dist/ instead of
 # installing, and never embeds private config (see package-release.command).
 PACKAGE_ONLY="${CLU_PACKAGE_ONLY:-0}"
@@ -165,7 +165,16 @@ if [ "$PACKAGE_ONLY" != "1" ] && [ -f "$GOOGLE_CONFIG" ]; then
 fi
 
 echo "▸ Signing..."
-codesign --force --deep --sign - "$APP" 2>/dev/null && echo "▸ Signed (ad-hoc)." || echo "▸ Sign skipped."
+# A self-signed "C.L.U. Developer" certificate (see docs/SETUP.md) gives every
+# build the same identity, so Keychain stops asking again after each rebuild.
+# Releases are always signed ad hoc so they never carry a personal certificate.
+SIGN_ID="${CLU_SIGN_IDENTITY:-C.L.U. Developer}"
+if [ "$PACKAGE_ONLY" != "1" ] && security find-identity -p codesigning 2>/dev/null | grep -q "\"$SIGN_ID\""; then
+  codesign --force --deep --sign "$SIGN_ID" "$APP" 2>/dev/null && echo "▸ Signed ($SIGN_ID)." || {
+    codesign --force --deep --sign - "$APP" 2>/dev/null && echo "▸ Signed (ad-hoc; $SIGN_ID failed)."; }
+else
+  codesign --force --deep --sign - "$APP" 2>/dev/null && echo "▸ Signed (ad-hoc)." || echo "▸ Sign skipped."
+fi
 
 if [ "$PACKAGE_ONLY" = "1" ]; then
   OUT_DIR="$ROOT/dist"

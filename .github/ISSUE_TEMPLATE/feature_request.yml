@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an idea for C.L.U.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: The task or problem, in your own words. Why does it matter to you?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How might C.L.U. help?
+      description: Your idea for how it could work. Rough is fine.
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Privacy and safety
+      description: Would this send anything off your Mac, read your files or run code? How should it ask first?

@@ -61,7 +61,7 @@ C.L.U. runs a local AI model through [Ollama](https://ollama.com), keeps your ch
 
 ## Download
 
-Get the latest **C.L.U.-2.1-macOS-arm64.zip** from [Releases](https://github.com/oliver-litwin/C.L.U.-Assistant/releases/latest), unzip it and drag **C.L.U..app** to Applications.
+Get the latest **C.L.U.-macOS-arm64.zip** from [Releases](https://github.com/oliver-litwin/C.L.U.-Assistant/releases/latest), unzip it and drag **C.L.U..app** to Applications.
 
 The app is signed ad hoc, not notarized, so macOS blocks it the first time. To open it:
 
@@ -74,12 +74,16 @@ You will also need [Ollama](https://ollama.com/download). On first launch C.L.U.
 ## Features
 
 - **Local and private.** Chats are stored in `~/Library/Application Support/CLU/` (readable only by you). Memory lives in `~/CLU-memory.md`. With the default settings, nothing is sent anywhere except to Ollama on your own Mac. Settings warns you if you point C.L.U. at a server elsewhere.
-- **Memory.** Save any reply to memory. Relevant entries are added to later conversations. Turn on **Smart recall** in Settings to match memories by meaning using a small local embedding model (`nomic-embed-text`).
+- **Ask from anywhere.** ⌥Space opens **Quick Ask**, a floating panel over whatever you're doing. Select text in any app and choose **Services > Ask C.L.U.** to summarise, explain, reply to or rewrite it.
+- **Chat with your files.** Drop a folder on the chat and C.L.U. searches it (text, code, PDF and Word) for the passages that answer each message. With **Looks at your files** on, it can also open folders, read documents and run Spotlight searches by itself: read-only, inside your home folder, never keys, passwords, mail or messages.
+- **Memory.** Save any reply to memory, and manage everything it knows in **Settings > Persistent Memory > Manage**. Turn on **Smart recall** to match memories and documents by meaning using a small local embedding model (`nomic-embed-text`).
+- **Writes like you.** Paste a few emails or messages and C.L.U. learns your style for drafts you'll send as yourself. Only the style notes are kept.
 - **Gets things done.** C.L.U. can run shell, Python, JavaScript and AppleScript it writes. Every action goes through one approval gate with risk levels; high-risk actions always ask first, and everything is logged to `~/Library/Logs/CLU/dispatch.log`.
+- **Optional encryption.** Encrypt chat history with AES-256, with the key kept in your Keychain.
 - **Long chats.** History is trimmed to fit the model's context window, newest first, so instructions and memory are never the part that gets cut.
 - **Web, when you want it.** Paste a link and C.L.U. reads the page. Optional web search uses [Serper](https://serper.dev) with your own API key (stored in the Keychain). Search queries are the only thing sent to a third party, and only when search is configured.
 - **Attention Board (optional).** Read-only Gmail and Drive triage using your own Google OAuth client.
-- **Mac-native.** Settings window, menu bar extra (right-click for Quit), Dock menu, global ⌥Space shortcut, keyboard shortcuts for everything in the menus.
+- **Mac-native.** Settings window, menu bar extra (right-click for Quit), Dock menu, Services menu, `clu://ask` links for the Shortcuts app, keyboard shortcuts for everything in the menus.
 
 ## System requirements
 
@@ -134,7 +138,7 @@ To work in Xcode instead, open `Package.swift`, select the **CLU** scheme and pr
 ./run-tests.command
 ```
 
-The tests cover command risk classification, code block parsing, memory ranking, chat storage, context trimming, Ollama locality checks and smart-recall ranking.
+74 tests cover the approval gate (including prompt-injection and evasion cases), code block parsing, memory editing and ranking, folder indexing and retrieval, the file-tool path policy, chat storage and encryption, private file writes, writing-style notes, context trimming and Ollama locality checks. They run on every push, and CodeQL scans the code on every change to `main`.
 
 ## Attention Board setup (optional)
 
@@ -162,26 +166,36 @@ GOOGLE_CLIENT_SECRET="..."
 | `Sources/DemoMode.swift` | Sample chats and memory for demo mode |
 | `Sources/ChatViewModel.swift` | Chat state, sending, streaming, sessions, personas |
 | `Sources/OllamaService.swift` | Ollama client: chat streaming, model pulls, context budget |
+| `Sources/QuickAsk.swift` | Quick Ask panel and the Services menu item |
 | `Sources/SessionStore.swift`, `MemoryStore.swift`, `SemanticMemory.swift` | Storage and memory retrieval |
+| `Sources/MemoryManagerView.swift`, `StyleProfile.swift`, `WritingStyleView.swift` | Memory manager and Write Like Me |
+| `Sources/DocumentLibrary.swift`, `LocalTools.swift` | Chat with a folder; the model's read-only file tools |
+| `Sources/PrivateFile.swift`, `AtRestCrypto.swift` | Owner-only atomic writes; optional chat encryption |
 | `Sources/DispatchManager.swift`, `ProcessRunner.swift`, `Permissions.swift` | The approval gate for running code |
 | `Sources/Attention*.swift`, `GoogleOAuthService.swift` | Attention Board |
 | `build-app.command`, `package-release.command`, `run-tests.command`, `demo-mode.command` | Build, release, test and demo scripts |
-| `.github/workflows/build.yml` | Builds and tests every push on GitHub's macOS 26 runners |
+| `.github/workflows/` | Build and test on every push, CodeQL scanning |
 | `docs/` | Security design, setup notes, internal design notes, screenshots |
 
 ## Privacy summary
 
 | Data | Where it goes |
 | --- | --- |
-| Chats | `~/Library/Application Support/CLU/sessions.json` (0600) |
+| Chats | `~/Library/Application Support/CLU/sessions.json` (0600, optionally AES-256 encrypted) |
 | Memory | `~/CLU-memory.md` (0600) and its smart-recall index next to the chats |
+| Writing-style notes | `~/Library/Application Support/CLU/style.md` (0600). Your samples are never saved |
+| Folders you attach | Read on this Mac; passage index next to the chats |
 | Prompts and replies | Ollama at the URL in Settings (this Mac by default) |
 | Web search queries | Serper, only if you add a key |
 | Gmail and Drive | Read directly from Google, only if you sign in |
 
 ## Security
 
-C.L.U. runs AI-written code, so every action goes through one approval gate, high-risk code always asks first, and web content can never trigger code on its own. Read the [security design and threat model](docs/SECURITY_DESIGN.md), and report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+C.L.U. runs AI-written code and can read your files, so every action goes through one approval gate, high-risk code always asks first, and nothing from web pages, documents or selected text can trigger code on its own. Read the [security design and threat model](docs/SECURITY_DESIGN.md), and report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [roadmap](ROADMAP.md).
 
 ## Changelog
 

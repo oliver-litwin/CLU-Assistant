@@ -2,6 +2,31 @@
 
 All notable changes to C.L.U. are listed here.
 
+## 2.2 (December 2026)
+
+### Added
+- **Quick Ask.** ⌥Space opens a floating panel over any app. Answers stream in place and are saved to your chats; ⌘O continues in the main window. Settings can switch ⌥Space back to opening the main window.
+- **Ask C.L.U. in the Services menu.** Select text in any app, right-click and choose Services > Ask C.L.U. to summarise, explain, reply to or rewrite it.
+- **Chat with a folder.** Drop a folder on the chat to search it: text, code, PDF and Word files are split into passages and only the ones that match each message are added. Matching is by meaning when Smart recall is on.
+- **Looks at your files.** The model can list folders, read documents, search with Spotlight and check system info on its own. Read-only, inside your home folder, never keys, passwords, mail or messages.
+- **Write Like Me.** Paste a few things you've written and C.L.U. drafts emails and messages in your voice. Only the style notes are kept.
+- **Memory manager.** Browse, search, add, edit and delete memories in Settings, with undo.
+- **Chat encryption (optional).** AES-256-GCM with a key kept in your Keychain.
+- CodeQL code scanning, contributor guide, issue templates and roadmap.
+
+### Security
+- The command risk checker now sees through spacing, quoting, backslash and invisible-character tricks, full paths such as `/bin/rm`, `find -delete`, encoded payloads, interpreters started with `-c` or `-e`, commands named by variables, and writes to shell startup files. `env` and `printenv` are no longer treated as safe, and reading key or credential files never is.
+- Python, JavaScript and AppleScript checks catch network access, dynamic code and AppleScript that sends mail or messages.
+- Hidden text in web pages (hidden elements, zero-size text, zero-width characters) is removed before the model sees it.
+- Web pages, search results, selected text and document passages are fenced off and labelled as untrusted reference material, in a way the content itself can't close.
+- Replies that drew on web pages, selected text, documents or files the model read never auto-run code.
+- Personal files are written atomically and created readable only by you from the first byte.
+- 74 automated tests, including prompt-injection and evasion cases for the approval gate.
+
+### Changed
+- Attaching a folder no longer pastes up to 30,000 characters of it into every message.
+- Builds cleanly under Swift 6 strict concurrency checking.
+
 ## 2.1 (December 2026)
 
 ### Added
