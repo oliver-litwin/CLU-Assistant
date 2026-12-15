@@ -256,6 +256,8 @@ final class DispatchManager: ObservableObject {
         for ch in ["\"", "'", "\\"] { t = t.replacingOccurrences(of: ch, with: "") }
         t = t.replacingOccurrences(of: "[\\t\\f\\u000B\\u00A0\\u1680\\u2000-\\u200A\\u202F\\u205F\\u3000 ]+",
                                    with: " ", options: .regularExpression)
+        // `/bin/rm`, `/usr/bin/sudo`, `/opt/homebrew/bin/curl` → the bare name.
+        t = t.replacingOccurrences(of: "(^|[\\s;&|(`{])(/[a-z0-9._-]+)*/s?bin/", with: "$1", options: .regularExpression)
         return t
     }
 
@@ -285,7 +287,8 @@ final class DispatchManager: ObservableObject {
         let high: [String] = [
             // Deleting things
             b + "rm\\s+-",
-            b + "rm\\s[^;&|\\n]*(\\*|\\s/(\\s|$)|\\s~/?(\\s|$))",
+            b + "rm\\s[^;&|\\n]*\\*",
+            b + "rm\\s([^;&|\\n]*\\s)?(/|~/?)(\\s|$)",
             b + "find\\s[^;&|\\n]*-(delete|exec\\s+rm)",
             b + "(shred|srm)\\s",
             b + "git\\s+(push\\s[^;&|\\n]*(--force|\\s-f(\\s|$))|reset\\s+--hard|clean\\s+-\\S*f)",
