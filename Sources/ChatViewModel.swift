@@ -348,11 +348,12 @@ final class ChatViewModel: ObservableObject {
             var fetched: [String] = []
             for url in urls.prefix(2) {
                 if let content = await WebFetcher.fetchReadableText(from: url) {
-                    fetched.append("## Fetched: \(url.absoluteString)\n\(content)")
+                    fetched.append(UntrustedContent.wrap(source: url.absoluteString, content))
                 }
             }
             if !fetched.isEmpty {
-                prompt += "\n\n## Fetched Web Pages\n" + fetched.joined(separator: "\n\n---\n")
+                prompt += "\n\n## Fetched Web Pages\n" + UntrustedContent.notice + "\n\n"
+                    + fetched.joined(separator: "\n\n")
                 untrusted = true
             }
         }
@@ -362,7 +363,9 @@ final class ChatViewModel: ObservableObject {
             if !results.isEmpty {
                 let ctx = results.map { "**\($0.title)**\n\($0.snippet)\nSource: \($0.link)" }
                     .joined(separator: "\n\n")
-                prompt += "\n\n## Live Web Results\nRetrieved now from the web:\n\n\(ctx)\n\nUse this for an accurate, current answer."
+                prompt += "\n\n## Live Web Results\n" + UntrustedContent.notice + "\n\n"
+                    + UntrustedContent.wrap(source: "web search", ctx)
+                    + "\n\nUse this for an accurate, current answer."
                 untrusted = true
             }
         }
@@ -415,7 +418,7 @@ final class ChatViewModel: ObservableObject {
                 : "Auto-run from C.L.U.'s latest reply."
             await executeCode(language: first.lang,
                               code: first.code,
-                              autoApproveUpTo: untrusted ? nil : RiskLevel.normal,
+                              autoApproveUpTo: DispatchTrigger.autoRun(untrusted: untrusted).autoApproveCeiling,
                               rationale: rationale)
         }
     }
@@ -480,7 +483,7 @@ final class ChatViewModel: ObservableObject {
         Task {
             await executeCode(language: language,
                               code: code,
-                              autoApproveUpTo: .normal,
+                              autoApproveUpTo: DispatchTrigger.runButton.autoApproveCeiling,
                               rationale: "You pressed ▶ Run on this \(language) block.")
         }
     }

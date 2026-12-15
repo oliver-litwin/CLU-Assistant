@@ -102,6 +102,24 @@ struct PendingCommand: Identifiable {
     let rationale: String
 }
 
+// MARK: - Trigger policy
+
+/// Who started an execution, which decides how much may run without asking.
+enum DispatchTrigger {
+    /// The person pressed ▶ Run on a code block they can see.
+    case runButton
+    /// Auto-run executed the first block of a reply.
+    case autoRun(untrusted: Bool)
+
+    /// Highest risk that may run without the approval sheet (`nil` = always ask).
+    var autoApproveCeiling: RiskLevel? {
+        switch self {
+        case .runButton: return .normal
+        case .autoRun(let untrusted): return untrusted ? nil : .normal
+        }
+    }
+}
+
 // MARK: - DispatchManager
 
 @MainActor
@@ -144,9 +162,9 @@ final class DispatchManager: ObservableObject {
 
         // 1. Consent.
         let approved: Bool
-        if let ceiling = autoApproveUpTo, risk < .high, risk <= ceiling {
+        if Self.shouldAutoApprove(risk, ceiling: autoApproveUpTo) {
             approved = true
-            audit("AUTO-APPROVED (\(risk.label), policy ≤ \(ceiling.label)): \(action.payload)")
+            audit("AUTO-APPROVED (\(risk.label), policy ≤ \(autoApproveUpTo?.label ?? "none")): \(action.payload)")
         } else {
             approved = await requestApproval(for: action, risk: risk, rationale: rationale)
             audit("\(approved ? "APPROVED" : "DENIED") (\(risk.label)): \(action.payload)")
@@ -198,58 +216,154 @@ final class DispatchManager: ObservableObject {
 
     // MARK: Risk classification
 
+    /// Whether `risk` may run without the approval sheet, given the caller's
+    /// ceiling (`nil` = always ask). High risk never runs without approval.
+    static func shouldAutoApprove(_ risk: RiskLevel, ceiling: RiskLevel?) -> Bool {
+        guard let ceiling, risk < .high else { return false }
+        return risk <= ceiling
+    }
+
     /// Static so it's testable in isolation. Conservative: when unsure, escalate.
+    /// Pattern checks are a safety net, not a sandbox: obfuscated code can still
+    /// look harmless, which is why untrusted turns never run anything unasked.
     static func classify(_ action: DispatchAction) -> RiskLevel {
         switch action {
         case .click, .typeText:
             // Input automation can do anything the user can; never "safe".
             return .normal
-
         case .appleScript(let src):
-            let s = src.lowercased()
-            let danger = ["administrator privileges", "empty the trash", "empty trash",
-                          "sudo", "rm -rf", "rm -r", "diskutil", "delete every"]
-            return danger.contains(where: s.contains) ? .high : .normal
-
+            return classifyAppleScript(src)
         case .python(let src):
-            let s = src.lowercased()
-            let danger = ["rmtree", "os.remove", "os.unlink", "os.rmdir", "os.system",
-                          "subprocess", "sudo", "send2trash", "shutil.move", "socket.",
-                          "eval(", "exec(", "__import__"]
-            return danger.contains(where: s.contains) ? .high : .normal
-
+            return classifyPython(src)
         case .javascript(let src):
-            let s = src.lowercased()
-            let danger = ["child_process", "execsync", "spawn(", "exec(", "fs.rm", "rmsync",
-                          "unlink", "rmdir", "sudo", "eval("]
-            return danger.contains(where: s.contains) ? .high : .normal
-
+            return classifyJavaScript(src)
         case .shell(let cmd):
-            let c = cmd.lowercased()
-
-            // Destructive / privileged / exfil-shaped patterns → HIGH, always prompt.
-            let danger = ["rm -rf", "rm -fr", "rm -r", "sudo", "mkfs", " dd ", "dd if=",
-                          "> /dev/", "diskutil erase", ":(){", "chmod -r 777", "chown -r",
-                          "launchctl", "kill -9", "killall", "shutdown", "reboot",
-                          "curl", "wget", "| sh", "| bash", "| zsh", "scp ", "nc ", "ssh ",
-                          "defaults write", "pmset", "csrutil", "spctl", "security ",
-                          "crontab", "git push --force"]
-            if danger.contains(where: c.contains) { return .high }
-
-            // Read-only allowlist → SAFE.
-            let firstWord = c.split(whereSeparator: { $0 == " " || $0 == "\n" }).first.map(String.init) ?? c
-            let safeCmds: Set<String> = ["ls", "pwd", "echo", "date", "whoami",
-                                         "cat", "head", "tail", "wc", "which",
-                                         "df", "du", "uptime", "hostname", "sw_vers",
-                                         "system_profiler", "printenv", "env", "ps"]
-            // Only "safe" if it's a single simple command (no pipes/redirs/&&).
-            let hasChaining = c.contains("|") || c.contains(">") || c.contains("&&")
-                            || c.contains(";") || c.contains("`") || c.contains("$(")
-                            || c.contains("\n")
-            if safeCmds.contains(firstWord) && !hasChaining { return .safe }
-
-            return .normal
+            return classifyShell(cmd)
         }
+    }
+
+    // MARK: Normalisation
+
+    /// Zero-width characters that can split a word without changing how it looks.
+    private static let invisibleChars = "[\\u200B-\\u200D\\u2060\\uFEFF\\u00AD]"
+
+    /// Lower-cases and removes the quoting and spacing tricks a shell ignores,
+    /// so `r"m"  -rf`, `rm<TAB>-rf` and `rm \<newline> -rf` all read as `rm -rf`.
+    static func normalizedShell(_ s: String) -> String {
+        var t = s.lowercased()
+        t = t.replacingOccurrences(of: invisibleChars, with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "\\\n", with: " ")
+        for ch in ["\"", "'", "\\"] { t = t.replacingOccurrences(of: ch, with: "") }
+        t = t.replacingOccurrences(of: "[\\t\\f\\u000B\\u00A0\\u1680\\u2000-\\u200A\\u202F\\u205F\\u3000 ]+",
+                                   with: " ", options: .regularExpression)
+        return t
+    }
+
+    /// Lower-cases script source and closes up `os . system (` style spacing.
+    static func normalizedCode(_ s: String) -> String {
+        var t = s.lowercased()
+        t = t.replacingOccurrences(of: invisibleChars, with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "\\s*\\.\\s*", with: ".", options: .regularExpression)
+        t = t.replacingOccurrences(of: "\\s+\\(", with: "(", options: .regularExpression)
+        return t
+    }
+
+    private static func matchesAny(_ text: String, _ patterns: [String]) -> Bool {
+        patterns.contains { text.range(of: $0, options: .regularExpression) != nil }
+    }
+
+    /// Paths that usually hold secrets. Reading them is never "safe".
+    static let sensitivePathPattern =
+        "(\\.ssh|id_rsa|id_ed25519|id_ecdsa|\\.aws|\\.gnupg|keychains?\\b|\\.netrc|\\.env\\b|cookies|\\.git-credentials|\\.npmrc|\\.pypirc|\\.docker/config)"
+
+    // MARK: Shell
+
+    static func classifyShell(_ cmd: String) -> RiskLevel {
+        let n = normalizedShell(cmd)
+        // A word that starts a command, or any later word (conservative).
+        let b = "(?:^|[\\s;&|(`{])"
+        let high: [String] = [
+            // Deleting things
+            b + "rm\\s+-",
+            b + "rm\\s[^;&|\\n]*(\\*|\\s/(\\s|$)|\\s~/?(\\s|$))",
+            b + "find\\s[^;&|\\n]*-(delete|exec\\s+rm)",
+            b + "(shred|srm)\\s",
+            b + "git\\s+(push\\s[^;&|\\n]*(--force|\\s-f(\\s|$))|reset\\s+--hard|clean\\s+-\\S*f)",
+            // Disks and the system
+            b + "mkfs", b + "dd\\s+if=", "diskutil\\s+(erase|zero|secure|partition|apfs\\s+delete)",
+            ">\\s*/dev/r?disk", ":\\(\\)\\s*\\{",
+            // Privilege
+            b + "(sudo|doas)\\s", b + "su(\\s|$)", "administrator privileges",
+            b + "chmod\\s[^;&|\\n]*(\\+s\\b|\\b[0-7]?777\\b)", b + "chown\\s+-r",
+            // Persistence and system settings
+            b + "(launchctl|crontab)\\b", "launch(agents|daemons)", "loginitems",
+            ">>?\\s*\\S*\\.(zshrc|zprofile|bashrc|bash_profile|profile)\\b",
+            b + "(defaults\\s+write|pmset|csrutil|spctl|tccutil|networksetup|systemsetup|scutil|nvram|kextload|security)\\b",
+            b + "xattr\\s[^;&|\\n]*-\\S*d",
+            b + "history\\s+-c",
+            // Network and exfiltration
+            b + "(curl|wget|nc|ncat|netcat|telnet|ftp|sftp|scp|rsync|ssh)\\b", "/dev/(tcp|udp)/",
+            // Running code this check cannot see
+            "\\|\\s*(sudo\\s+)?(sh|bash|zsh|dash|ksh|fish|python3?|perl|ruby|node|osascript)\\b",
+            b + "(python3?|perl|ruby|node|php)\\s+-(c|e)\\b",
+            b + "(sh|bash|zsh)\\s+-c\\b",
+            b + "(osascript|eval|exec)\\b",
+            "base64\\s+(-d|--decode)",
+            "(^|[;&|`(]|\\n)\\s*\\$",          // command name from a variable: x=rm; $x -rf ~
+            // Stopping things
+            b + "(kill\\s+-9|killall|pkill|shutdown|reboot|halt)\\b",
+        ]
+        if matchesAny(n, high) { return .high }
+
+        // Read-only allowlist → SAFE, only for one simple command.
+        let trimmed = n.trimmingCharacters(in: .whitespacesAndNewlines)
+        let firstWord = trimmed.split(whereSeparator: { $0 == " " || $0 == "\n" }).first.map(String.init) ?? trimmed
+        let safeCmds: Set<String> = ["ls", "pwd", "echo", "date", "whoami",
+                                     "cat", "head", "tail", "wc", "which",
+                                     "df", "du", "uptime", "hostname", "sw_vers",
+                                     "system_profiler", "ps"]
+        let hasChaining = ["|", ">", "<", "&", ";", "`", "$(", "\n"].contains(where: trimmed.contains)
+        let touchesSecrets = trimmed.range(of: sensitivePathPattern, options: .regularExpression) != nil
+        if safeCmds.contains(firstWord) && !hasChaining && !touchesSecrets { return .safe }
+        return .normal
+    }
+
+    // MARK: Scripts
+
+    static func classifyPython(_ src: String) -> RiskLevel {
+        let s = normalizedCode(src)
+        let danger = ["rmtree", "os.remove", "os.unlink", ".unlink(", ".rmdir(", "os.rmdir", "os.removedirs",
+                      "os.system", "os.popen", "os.exec", "os.spawn", "os.kill", "subprocess", "pty.",
+                      "sudo", "send2trash", "shutil.move", "socket", "eval(", "exec(", "__import__",
+                      "importlib", "compile(", "ctypes", "import requests", "from requests", "requests.",
+                      "urllib", "http.client", "httpx", "aiohttp", "ftplib", "smtplib", "paramiko",
+                      "pickle.load", "marshal.load", "b64decode", "codecs.decode", "keyring",
+                      "getattr(os", "getattr(__builtins__", "launchagents", "/dev/tcp"]
+        return danger.contains(where: s.contains) ? .high : .normal
+    }
+
+    static func classifyJavaScript(_ src: String) -> RiskLevel {
+        let s = normalizedCode(src)
+        let danger = ["child_process", "execsync", "execfile", "spawn(", "exec(", "fs.rm", "rmsync",
+                      "unlink", "rmdir", "sudo", "eval(", "new function(", "fetch(", "xmlhttprequest",
+                      "websocket", "process.binding", "vm.run", "atob(", "launchagents"]
+        let modules = "(require\\(|from\\s*|import\\()\\s*[\"'`](node:)?(https?|net|dgram|tls|child_process|vm|worker_threads)[\"'`]"
+        if danger.contains(where: s.contains) || s.range(of: modules, options: .regularExpression) != nil {
+            return .high
+        }
+        return .normal
+    }
+
+    static func classifyAppleScript(_ src: String) -> RiskLevel {
+        let s = normalizedCode(src)
+        let danger = ["do shell script", "administrator privileges", "empty the trash", "empty trash",
+                      "sudo", "rm -rf", "rm -r", "diskutil", "delete", "password", "keychain",
+                      "log out", "shut down", "restart"]
+        // `send` mails or messages on the person's behalf: always ask.
+        if danger.contains(where: s.contains) || s.range(of: "\\bsend\\b", options: .regularExpression) != nil {
+            return .high
+        }
+        return .normal
     }
 
     // MARK: Execution dispatch
