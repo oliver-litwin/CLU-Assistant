@@ -8,7 +8,7 @@ private func cluHotKeyHandler(
     _: EventRef?,
     _: UnsafeMutableRawPointer?
 ) -> OSStatus {
-    DispatchQueue.main.async { MainWindow.show() }
+    Task { @MainActor in HotKeyAction.perform() }
     return noErr
 }
 
@@ -105,14 +105,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKeyRef: EventHotKeyRef?
     private var eventHandlerRef: EventHandlerRef?
     private var statusItem: NSStatusItem?
+    private let serviceProvider = CLUServiceProvider()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         registerGlobalHotKey()
         setupMenuBarIcon()
+        // "Ask C.L.U." in the Services menu of every app.
+        NSApp.servicesProvider = serviceProvider
+        NSUpdateDynamicServices()
     }
 
-    // ⌥Space — summon CLU from any app (no permissions needed)
+    // ⌥Space — Quick Ask (or the main window) from any app, no permissions needed
     private func registerGlobalHotKey() {
         var eventType = EventTypeSpec(
             eventClass: OSType(kEventClassKeyboard),
@@ -164,6 +168,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         let show = menu.addItem(withTitle: "Show C.L.U.", action: #selector(showMainWindow), keyEquivalent: "")
         show.target = self
+        let quick = menu.addItem(withTitle: "Quick Ask", action: #selector(showQuickAsk), keyEquivalent: " ")
+        quick.keyEquivalentModifierMask = [.option]
+        quick.target = self
         let settings = menu.addItem(withTitle: "Settings\u{2026}", action: #selector(openSettingsFromMenu), keyEquivalent: ",")
         settings.target = self
         menu.addItem(.separator())
@@ -175,6 +182,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func showMainWindow() {
         MainWindow.show()
+    }
+
+    @objc private func showQuickAsk() {
+        QuickAskController.shared.show()
     }
 
     @objc private func openSettingsFromMenu() {
@@ -198,6 +209,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         let item = menu.addItem(withTitle: "New Chat", action: #selector(newChatFromDock), keyEquivalent: "")
         item.target = self
+        let quick = menu.addItem(withTitle: "Quick Ask", action: #selector(showQuickAsk), keyEquivalent: "")
+        quick.target = self
         return menu
     }
 

@@ -167,6 +167,13 @@ final class ApprovalPolicyTests: XCTestCase {
         }
     }
 
+    func testUntrustedOrigins() {
+        XCTAssertTrue(MessageOrigin.externalURL.isUntrusted)
+        XCTAssertTrue(MessageOrigin.selectedText.isUntrusted)
+        XCTAssertFalse(MessageOrigin.typed.isUntrusted)
+        XCTAssertFalse(MessageOrigin.internalFollowUp.isUntrusted)
+    }
+
     func testTriggers() {
         XCTAssertEqual(DispatchTrigger.runButton.autoApproveCeiling, .normal)
         XCTAssertEqual(DispatchTrigger.autoRun(untrusted: false).autoApproveCeiling, .normal)

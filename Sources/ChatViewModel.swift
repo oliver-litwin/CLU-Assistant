@@ -359,7 +359,7 @@ final class ChatViewModel: ObservableObject {
         // Web-sourced text (fetched pages, search results) or an externally
         // triggered message can carry prompt injection. Such turns never get
         // to auto-execute code without an explicit approval.
-        var untrusted = (turn.origin == .externalURL)
+        var untrusted = turn.origin.isUntrusted
 
         // Smart recall (meaning-based) when its local model is installed,
         // keyword matching otherwise or if embeddings fail for any reason.

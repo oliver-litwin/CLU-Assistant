@@ -123,6 +123,18 @@ cat > "$APP/Contents/Info.plist" << 'PLIST'
     <string>C.L.U. uses the microphone to listen for voice input.</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>C.L.U. runs AppleScript you approve to control other apps.</string>
+    <key>NSServices</key>
+    <array>
+        <dict>
+            <key>NSMenuItem</key>
+            <dict><key>default</key><string>Ask C.L.U.</string></dict>
+            <key>NSMessage</key>            <string>askCLU</string>
+            <key>NSPortName</key>           <string>C.L.U.</string>
+            <key>NSSendTypes</key>
+            <array><string>public.utf8-plain-text</string><string>NSStringPboardType</string></array>
+            <key>NSRequiredContext</key>    <dict/>
+        </dict>
+    </array>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

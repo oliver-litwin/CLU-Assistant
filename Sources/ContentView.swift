@@ -72,7 +72,10 @@ struct ContentView: View {
                 openSettings()
             }
         }
-        .onAppear { vm.applyAppearance() }
+        .onAppear {
+            vm.applyAppearance()
+            QuickAskController.shared.attach(vm)
+        }
         .onChange(of: vm.appearance) { _, _ in vm.applyAppearance() }
         // First-run welcome (once; skippable).
         .sheet(isPresented: Binding(get: { !vm.hasOnboarded },

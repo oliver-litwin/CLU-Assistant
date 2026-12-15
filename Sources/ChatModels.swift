@@ -72,4 +72,12 @@ enum MessageOrigin {
     /// Arrived via the `clu://` URL scheme — any app or web page can fire it,
     /// so the turn is treated as untrusted.
     case externalURL
+    /// Text selected in another app and sent through "Ask C.L.U." in the
+    /// Services menu. It can come from any page or document: untrusted.
+    case selectedText
+
+    /// Turns that never get to run code without asking.
+    var isUntrusted: Bool {
+        self == .externalURL || self == .selectedText
+    }
 }

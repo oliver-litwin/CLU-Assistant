@@ -23,6 +23,7 @@ struct CLUSettingsView: View {
     @State private var showClearConfirm: Bool = false
     @State private var showMemoryManager: Bool = false
     @State private var showWritingStyle: Bool = false
+    @AppStorage(HotKeyAction.key) private var hotkeyAction = HotKeyAction.quickAsk
 
     private let totalRAMGB = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824
     private let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
@@ -101,6 +102,26 @@ struct CLUSettingsView: View {
                         .pickerStyle(.segmented)
                         .labelsHidden()
                         .frame(maxWidth: 280, alignment: .leading)
+                    }
+
+                    // ── Quick Ask ─────────────────────────────────────
+                    settingSection("QUICK ASK") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("\u{2325}Space opens")
+                                    .font(.callout).foregroundColor(.cluInk)
+                                Spacer()
+                                Picker("\u{2325}Space opens", selection: $hotkeyAction) {
+                                    Text("Quick Ask").tag(HotKeyAction.quickAsk)
+                                    Text("Main Window").tag(HotKeyAction.mainWindow)
+                                }
+                                .pickerStyle(.segmented).labelsHidden()
+                                .frame(width: 220)
+                            }
+                            Text("Quick Ask floats over any app. Select text anywhere and choose Services \u{203A} Ask C.L.U. to ask about it. Answers are saved to your chats.")
+                                .font(.subheadline).foregroundColor(Color.cluInk.opacity(0.55))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
 
                     // ── Model ─────────────────────────────────────────
