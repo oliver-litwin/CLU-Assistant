@@ -5,9 +5,9 @@ import AppKit
 //  QuickAsk.swift
 //  ---------------------------------------------------------------------------
 //  A Spotlight-style panel for quick questions from any app (⌥Space), and the
-//  "Ask C.L.U." Services menu item, which opens the same panel with the
+//  "Ask CLU" Services menu item, which opens the same panel with the
 //  selected text attached. Every quick ask is saved as a normal chat, so
-//  "Open in C.L.U." just brings the main window forward.
+//  "Open in CLU" just brings the main window forward.
 // =============================================================================
 
 /// What ⌥Space does. Stored under `clu.hotkeyAction`.
@@ -91,7 +91,7 @@ final class QuickAskController {
         let question = state.question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty else { return }
         guard !vm.isStreaming else {
-            state.notice = "C.L.U. is still answering another message."
+            state.notice = "CLU is still answering another message."
             return
         }
         vm.newChat()
@@ -229,14 +229,14 @@ struct QuickAskView: View {
                 Image(systemName: "sparkle")
                     .font(.system(size: 20, weight: .medium)).foregroundColor(.cluInk)
                     .accessibilityHidden(true)
-                TextField(state.selectedText == nil ? "Ask C.L.U." : "What should C.L.U. do with this?",
+                TextField(state.selectedText == nil ? "Ask CLU" : "What should CLU do with this?",
                           text: $state.question)
                     .textFieldStyle(.plain)
                     .font(.system(size: 22))
                     .foregroundColor(.cluInk)
                     .focused($fieldFocused)
                     .onSubmit { controller.submit() }
-                    .accessibilityLabel("Question for C.L.U.")
+                    .accessibilityLabel("Question for CLU")
                 if vm.isStreaming && answer != nil {
                     ProgressView().controlSize(.small)
                 }
@@ -293,7 +293,7 @@ struct QuickAskView: View {
                     }
                     .buttonStyle(CLUSecondaryButtonStyle())
                     .disabled(answer.isStreaming)
-                    Button("Open in C.L.U.") { controller.openInApp() }
+                    Button("Open in CLU") { controller.openInApp() }
                         .buttonStyle(CLUSecondaryButtonStyle())
                         .keyboardShortcut("o", modifiers: .command)
                         .help("Continue this chat in the main window (\u{2318}O)")
@@ -315,7 +315,7 @@ struct QuickAskView: View {
 
 // MARK: - Services menu
 
-/// "Ask C.L.U." in every app's Services menu (and the right-click menu for
+/// "Ask CLU" in every app's Services menu (and the right-click menu for
 /// selected text). Declared under NSServices in Info.plist.
 @MainActor
 final class CLUServiceProvider: NSObject {

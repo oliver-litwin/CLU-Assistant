@@ -30,7 +30,7 @@ enum MemoryStore {
         restrictPermissions()
     }
 
-    static let starterContent = "# C.L.U. Memory\nSeparate entries with ---\n"
+    static let starterContent = "# CLU Memory\nSeparate entries with ---\n"
 
     static var exists: Bool {
         FileManager.default.fileExists(atPath: path)
@@ -58,7 +58,9 @@ enum MemoryStore {
 
     /// The file's own title block, which isn't a memory.
     static func isHeader(_ entry: String) -> Bool {
-        entry.lowercased().hasPrefix("# c.l.u. memory")
+        let lower = entry.lowercased()
+        // "# C.L.U. Memory" is the title used before the app was renamed CLU.
+        return lower.hasPrefix("# clu memory") || lower.hasPrefix("# c.l.u. memory")
     }
 
     static func userEntries(from raw: String) -> [String] {
@@ -88,7 +90,7 @@ enum MemoryStore {
     static func serialize(_ entries: [String]) -> String {
         let kept = entries.map(tidy).filter { $0.count >= minimumEntryLength }
         guard !kept.isEmpty else { return starterContent }
-        return "# C.L.U. Memory\n\n---\n\n" + kept.joined(separator: "\n\n---\n\n") + "\n"
+        return "# CLU Memory\n\n---\n\n" + kept.joined(separator: "\n\n---\n\n") + "\n"
     }
 
     /// Where the file is copied before the first rewrite from the manager.
@@ -181,7 +183,7 @@ enum MemoryStore {
                 // Fall through silently — the button shows "saved" optimistically.
             }
         } else {
-            let fresh = "# C.L.U. Memory" + entry
+            let fresh = "# CLU Memory" + entry
             try? fresh.write(toFile: path, atomically: true, encoding: .utf8)
             restrictPermissions()
         }

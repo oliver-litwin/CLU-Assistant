@@ -45,7 +45,7 @@ enum AtRestCrypto {
     }
 
     static func open(_ data: Data, key: SymmetricKey) throws -> Data {
-        guard isEncrypted(data) else { throw KeyError(message: "Not an encrypted C.L.U. file.") }
+        guard isEncrypted(data) else { throw KeyError(message: "Not an encrypted CLU file.") }
         let box = try AES.GCM.SealedBox(combined: data.dropFirst(magic.count))
         return try AES.GCM.open(box, using: key)
     }
@@ -66,13 +66,13 @@ enum AtRestCrypto {
         switch status {
         case errSecSuccess:
             guard let data = item as? Data, data.count == 32 else {
-                throw KeyError(message: "C.L.U.\u{2019}s encryption key in Keychain is damaged.")
+                throw KeyError(message: "CLU\u{2019}s encryption key in Keychain is damaged.")
             }
             return SymmetricKey(data: data)
         case errSecItemNotFound:
             return nil
         default:
-            throw KeyError(message: "Keychain didn\u{2019}t let C.L.U. open its encryption key (error \(status)). Chats aren\u{2019}t being saved until it does.")
+            throw KeyError(message: "Keychain didn\u{2019}t let CLU open its encryption key (error \(status)). Chats aren\u{2019}t being saved until it does.")
         }
     }
 
@@ -84,13 +84,13 @@ enum AtRestCrypto {
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
-            kSecAttrLabel as String: "C.L.U. chat encryption key",
+            kSecAttrLabel as String: "CLU chat encryption key",
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         ]
         let status = SecItemAdd(attributes as CFDictionary, nil)
         guard status == errSecSuccess else {
-            throw KeyError(message: "C.L.U. couldn\u{2019}t store an encryption key in Keychain (error \(status)).")
+            throw KeyError(message: "CLU couldn\u{2019}t store an encryption key in Keychain (error \(status)).")
         }
         return key
     }

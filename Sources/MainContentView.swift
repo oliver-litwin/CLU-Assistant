@@ -112,7 +112,7 @@ struct MainContentView: View {
                             .padding(.horizontal, 16)
 
                             // Gemini-style disclaimer under the input
-                            Text("C.L.U. can make mistakes, so double-check it")
+                            Text("CLU can make mistakes, so double-check it")
                                 .font(.subheadline)
                                 .foregroundColor(Color.cluInk.opacity(0.55))
                                 .frame(maxWidth: .infinity)
@@ -463,7 +463,7 @@ struct MainContentView: View {
                 }
 
                 // ── text field ────────────────────────────────────────
-                TextField("Ask C.L.U.", text: $vm.inputText, axis: .vertical)
+                TextField("Ask CLU", text: $vm.inputText, axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(.title3)
                     .foregroundColor(.cluText)

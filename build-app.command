@@ -2,7 +2,7 @@
 set -e
 
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "  Building C.L.U. macOS App"
+echo "  Building CLU macOS App"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
@@ -30,7 +30,7 @@ swift build 2>&1 | tee "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
   echo ""
   echo "❌ Debug build failed. Full log: $LOG_FILE"
-  echo "   Your installed C.L.U. was NOT touched."
+  echo "   Your installed CLU was NOT touched."
   read -r -p "Press Return to close…"
   exit 1
 fi
@@ -55,10 +55,10 @@ if [ ! -f "$BIN_PATH" ]; then
   exit 1
 fi
 
-echo "▸ Packaging C.L.U..app..."
+echo "▸ Packaging CLU.app..."
 
 # Build to /tmp — we install to /Applications only (no Desktop clutter)
-APP="/tmp/C.L.U.-build.app"
+APP="/tmp/CLU-build.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 mkdir -p "$APP/Contents/Resources"
@@ -100,8 +100,8 @@ cat > "$APP/Contents/Info.plist" << 'PLIST'
 <dict>
     <key>CFBundleExecutable</key>       <string>CLU</string>
     <key>CFBundleIdentifier</key>       <string>com.clu.assistant</string>
-    <key>CFBundleName</key>             <string>C.L.U.</string>
-    <key>CFBundleDisplayName</key>      <string>C.L.U.</string>
+    <key>CFBundleName</key>             <string>CLU</string>
+    <key>CFBundleDisplayName</key>      <string>CLU</string>
     <key>CFBundlePackageType</key>      <string>APPL</string>
     <key>CFBundleVersion</key>          <string>__VERSION__</string>
     <key>CFBundleShortVersionString</key><string>__VERSION__</string>
@@ -116,20 +116,20 @@ cat > "$APP/Contents/Info.plist" << 'PLIST'
         <!-- Plain http only to this Mac / local network (Ollama). Everything else must be https. -->
         <key>NSAllowsLocalNetworking</key><true/>
     </dict>
-    <key>NSHumanReadableCopyright</key> <string>C.L.U. — Codified Likeness Utility</string>
+    <key>NSHumanReadableCopyright</key> <string>CLU — Codified Likeness Utility</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>C.L.U. uses speech recognition to transcribe your voice into text.</string>
+    <string>CLU uses speech recognition to transcribe your voice into text.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>C.L.U. uses the microphone to listen for voice input.</string>
+    <string>CLU uses the microphone to listen for voice input.</string>
     <key>NSAppleEventsUsageDescription</key>
-    <string>C.L.U. runs AppleScript you approve to control other apps.</string>
+    <string>CLU runs AppleScript you approve to control other apps.</string>
     <key>NSServices</key>
     <array>
         <dict>
             <key>NSMenuItem</key>
-            <dict><key>default</key><string>Ask C.L.U.</string></dict>
+            <dict><key>default</key><string>Ask CLU</string></dict>
             <key>NSMessage</key>            <string>askCLU</string>
-            <key>NSPortName</key>           <string>C.L.U.</string>
+            <key>NSPortName</key>           <string>CLU</string>
             <key>NSSendTypes</key>
             <array><string>public.utf8-plain-text</string><string>NSStringPboardType</string></array>
             <key>NSRequiredContext</key>    <dict/>
@@ -165,10 +165,10 @@ if [ "$PACKAGE_ONLY" != "1" ] && [ -f "$GOOGLE_CONFIG" ]; then
 fi
 
 echo "▸ Signing..."
-# A self-signed "C.L.U. Developer" certificate (see docs/SETUP.md) gives every
+# A self-signed "CLU Developer" certificate (see docs/SETUP.md) gives every
 # build the same identity, so Keychain stops asking again after each rebuild.
 # Releases are always signed ad hoc so they never carry a personal certificate.
-SIGN_ID="${CLU_SIGN_IDENTITY:-C.L.U. Developer}"
+SIGN_ID="${CLU_SIGN_IDENTITY:-CLU Developer}"
 if [ "$PACKAGE_ONLY" != "1" ] && security find-identity -p codesigning 2>/dev/null | grep -q "\"$SIGN_ID\""; then
   codesign --force --deep --sign "$SIGN_ID" "$APP" 2>/dev/null && echo "▸ Signed ($SIGN_ID)." || {
     codesign --force --deep --sign - "$APP" 2>/dev/null && echo "▸ Signed (ad-hoc; $SIGN_ID failed)."; }
@@ -179,10 +179,10 @@ fi
 if [ "$PACKAGE_ONLY" = "1" ]; then
   OUT_DIR="$ROOT/dist"
   mkdir -p "$OUT_DIR"
-  ZIP="$OUT_DIR/C.L.U.-$VERSION-macOS-arm64.zip"
+  ZIP="$OUT_DIR/CLU-$VERSION-macOS-arm64.zip"
   rm -f "$ZIP"
-  ( cd "$(dirname "$APP")" && rm -rf "C.L.U..app" && mv "$APP" "C.L.U..app" && \
-    ditto -c -k --sequesterRsrc --keepParent "C.L.U..app" "$ZIP" && rm -rf "C.L.U..app" )
+  ( cd "$(dirname "$APP")" && rm -rf "CLU.app" && mv "$APP" "CLU.app" && \
+    ditto -c -k --sequesterRsrc --keepParent "CLU.app" "$ZIP" && rm -rf "CLU.app" )
   shasum -a 256 "$ZIP" | tee "$ZIP.sha256"
   echo ""
   echo "  ✅ Release package: $ZIP"
@@ -191,19 +191,19 @@ if [ "$PACKAGE_ONLY" = "1" ]; then
 fi
 
 echo "▸ Installing to /Applications/..."
-rm -rf "/Applications/C.L.U..app"
-rm -rf "/Applications/CLU.app"   # remove any legacy bundle
-cp -R "$APP" "/Applications/C.L.U..app"
+rm -rf "/Applications/CLU.app"
+rm -rf "/Applications/C.L.U..app"   # the bundle before the rename to CLU
+cp -R "$APP" "/Applications/CLU.app"
 rm -rf "$APP"
 echo "▸ Installed to /Applications/."
 
-echo "▸ Restarting C.L.U...."
+echo "▸ Restarting CLU..."
 pkill -x "CLU" 2>/dev/null; sleep 0.5
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "  ✅ C.L.U..app → /Applications/"
+echo "  ✅ CLU.app → /Applications/"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
-open "/Applications/C.L.U..app"
+open "/Applications/CLU.app"

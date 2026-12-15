@@ -3,7 +3,7 @@ import Foundation
 // =============================================================================
 //  DemoMode.swift
 //  ---------------------------------------------------------------------------
-//  Launch with `--demo` (see demo-mode.command) to run C.L.U. against a
+//  Launch with `--demo` (see demo-mode.command) to run CLU against a
 //  separate set of sample chats and an empty sample memory file, for
 //  screenshots and presentations. Your real chats and memory are never read
 //  or written in demo mode.
@@ -103,7 +103,7 @@ enum DemoMode {
 
     /// Sample memory file contents for demo mode.
     static let sampleMemory = """
-    # C.L.U. Memory
+    # CLU Memory
     Separate entries with ---
 
     ---

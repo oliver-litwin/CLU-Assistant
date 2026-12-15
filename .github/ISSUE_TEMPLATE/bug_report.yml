@@ -27,8 +27,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: C.L.U. version
-      description: C.L.U. > About C.L.U., or the top of Settings
+      label: CLU version
+      description: CLU > About CLU, or the top of Settings
       placeholder: "2.2"
     validations:
       required: true

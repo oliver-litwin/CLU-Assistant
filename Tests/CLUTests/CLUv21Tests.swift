@@ -1,8 +1,8 @@
 import XCTest
 @testable import CLU
 
-// Tests for logic added in C.L.U. 2.1. Run with:
-//   cd ~/Desktop/C.L.U./Source\ Code/CLU-Swift
+// Tests for logic added in CLU 2.1. Run with:
+//   cd ~/Desktop/CLU/Source\ Code/CLU-Swift
 //   DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 
 final class ContextBudgetTests: XCTestCase {

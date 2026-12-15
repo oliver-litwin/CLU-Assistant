@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds a shareable C.L.U. zip in dist/ without installing it and
+# Builds a shareable CLU zip in dist/ without installing it and
 # without embedding any private config (Google credentials etc.).
 export CLU_PACKAGE_ONLY=1
 unset CLU_GOOGLE_CONFIG

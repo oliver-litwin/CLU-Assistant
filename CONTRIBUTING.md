@@ -1,14 +1,14 @@
-# Contributing to C.L.U.
+# Contributing to CLU
 
-Thanks for helping. C.L.U. is a native macOS app, so most work is Swift and SwiftUI.
+Thanks for helping. CLU is a native macOS app, so most work is Swift and SwiftUI.
 
 ## Getting set up
 
 You need macOS 26, Xcode 26 and [Ollama](https://ollama.com/download).
 
 ```bash
-git clone https://github.com/oliver-litwin/C.L.U.-Assistant.git
-cd C.L.U.-Assistant
+git clone https://github.com/oliver-litwin/CLU-Assistant.git
+cd CLU-Assistant
 ./run-tests.command      # unit tests
 ./build-app.command      # build, install to /Applications and launch
 ./demo-mode.command      # launch with sample data, leaving your real chats alone

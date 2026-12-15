@@ -72,7 +72,7 @@ struct CLULogoView: View {
             } else {
                 ZStack {
                     Circle().strokeBorder(Color.cluInk.opacity(0.9), lineWidth: 2)
-                    Text("C.L.U.")
+                    Text("CLU")
                         .font(.system(size: size * 0.22, weight: .bold))
                         .foregroundColor(.cluInk)
                 }

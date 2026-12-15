@@ -5,8 +5,13 @@ import CryptoKit
 final class MemoryEditingTests: XCTestCase {
 
     func testHeaderIsNotAMemory() {
-        let raw = "# C.L.U. Memory\nSeparate entries with ---\n\n---\n\nWorks on a SwiftUI app called C.L.U."
-        XCTAssertEqual(MemoryStore.userEntries(from: raw), ["Works on a SwiftUI app called C.L.U."])
+        let raw = "# CLU Memory\nSeparate entries with ---\n\n---\n\nWorks on a SwiftUI app called CLU"
+        XCTAssertEqual(MemoryStore.userEntries(from: raw), ["Works on a SwiftUI app called CLU"])
+    }
+
+    func testMemoryFilesFromBeforeTheRenameStillRead() {
+        let raw = "# C.L.U. Memory\nSeparate entries with ---\n\n---\n\nPrefers short answers in the morning."
+        XCTAssertEqual(MemoryStore.userEntries(from: raw), ["Prefers short answers in the morning."])
     }
 
     func testTidyKeepsAnEntryInOnePiece() {
@@ -17,7 +22,7 @@ final class MemoryEditingTests: XCTestCase {
     }
 
     func testSerializeRoundTrips() {
-        let entries = ["Prefers British spelling in drafts.", "Project: C.L.U.\nNative macOS app, local only.",
+        let entries = ["Prefers British spelling in drafts.", "Project: CLU\nNative macOS app, local only.",
                        "Has a dog called Max\n\nwho is a golden retriever."]
         let file = MemoryStore.serialize(entries)
         XCTAssertEqual(MemoryStore.userEntries(from: file), entries.map(MemoryStore.tidy))

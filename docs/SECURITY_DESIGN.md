@@ -1,12 +1,12 @@
 # Security design and threat model
 
-This document explains what C.L.U. protects, what it trusts, the attacks it is designed around, and its known limits. It describes version 2.2.
+This document explains what CLU protects, what it trusts, the attacks it is designed around, and its known limits. It describes version 2.2.
 
 ## What we protect
 
 | Asset | Why it matters |
 | --- | --- |
-| Your Mac | C.L.U. can run shell, Python, JavaScript and AppleScript with your user's permissions. |
+| Your Mac | CLU can run shell, Python, JavaScript and AppleScript with your user's permissions. |
 | Your files | The model can read documents in your home folder through read-only tools. |
 | Conversations | Chats often contain personal or work information. |
 | Memory and style notes | `~/CLU-memory.md` and your writing-style notes hold things you chose to save about yourself. |
@@ -19,7 +19,7 @@ This document explains what C.L.U. protects, what it trusts, the attacks it is d
 | You, typing in the app or in Quick Ask | Yes | Your own requests. |
 | The local model | No | Models make mistakes and can be steered by text they read. Its output is treated as a suggestion, never as an instruction to execute. |
 | Web pages you link, web search results | No | Can contain prompt injection. Marks the turn as untrusted. |
-| Text sent through Services > Ask C.L.U. | No | It may come from any page or document. Marks the turn as untrusted. |
+| Text sent through Services > Ask CLU | No | It may come from any page or document. Marks the turn as untrusted. |
 | Passages from an attached folder | No | A downloaded PDF can carry instructions as easily as a web page. Marks the turn as untrusted. |
 | Files the model reads with its tools | No | Same reason. Any reply that used a tool is treated as untrusted for auto-run. |
 | `clu://` links | No | Any app or website can open one. Marks the turn as untrusted. |
@@ -58,7 +58,7 @@ The model can call four read-only tools: `list_directory`, `read_file`, `search_
 
 - **Read-only.** None of them can write, move, delete, run programs or use the network. Spotlight is called with fixed arguments, never through a shell.
 - **Home folder only.** Paths are expanded, standardised and resolved through symlinks before checking, so `~/../../etc` and symlink tricks end up outside and are refused.
-- **Off limits.** Hidden files and folders (`.ssh`, `.aws`, `.zshrc` and the like), Keychains, Mail, Messages, Safari and browser profiles, Contacts, Calendars, group containers, C.L.U.'s own data, and files that look like keys or passwords (`.pem`, `id_rsa`, names containing "credentials", "secret" or "password").
+- **Off limits.** Hidden files and folders (`.ssh`, `.aws`, `.zshrc` and the like), Keychains, Mail, Messages, Safari and browser profiles, Contacts, Calendars, group containers, CLU's own data, and files that look like keys or passwords (`.pem`, `id_rsa`, names containing "credentials", "secret" or "password").
 - **Visible.** Every tool call appears in the reply as a quoted line, such as "Read ~/Documents/notes.md".
 - **Bounded.** At most four rounds of tool calls per reply, 8,000 characters per result and 16,000 per reply.
 - **Optional.** Settings > Files and Code turns it off.
@@ -92,12 +92,12 @@ The model can call four read-only tools: `list_directory`, `read_file`, `search_
 
 These are deliberate trade-offs or open work, stated plainly:
 
-- **Not sandboxed.** C.L.U. runs with your user's permissions so it can automate your Mac. The approval gate is the control, not an OS sandbox.
+- **Not sandboxed.** CLU runs with your user's permissions so it can automate your Mac. The approval gate is the control, not an OS sandbox.
 - **Pattern checks are a safety net, not a guarantee.** Code can always be written to look harmless. That is why pressing **Run** is a deliberate act and why untrusted turns never auto-run. Read code before running it.
 - **Labels don't bind the model.** Fencing untrusted text makes injection much less likely to work, but a local model can still be talked into things. The approval gate, not the model, is what stops harm.
-- **Encryption protects files at rest, not a running session.** Anything running as your user while C.L.U. is open can ask the Keychain for the key (macOS asks you first). The memory file stays plain text so you can edit it.
-- **Keychain prompts after rebuilds.** Ad hoc signatures change on every build, so macOS may ask again whether C.L.U. can use its key. Signing builds with a self-signed certificate (see [SETUP.md](SETUP.md)) keeps the identity stable.
-- **Releases are ad hoc signed, not notarized.** macOS will warn on first launch. Building from source is the most trustworthy way to run C.L.U.
+- **Encryption protects files at rest, not a running session.** Anything running as your user while CLU is open can ask the Keychain for the key (macOS asks you first). The memory file stays plain text so you can edit it.
+- **Keychain prompts after rebuilds.** Ad hoc signatures change on every build, so macOS may ask again whether CLU can use its key. Signing builds with a self-signed certificate (see [SETUP.md](SETUP.md)) keeps the identity stable.
+- **Releases are ad hoc signed, not notarized.** macOS will warn on first launch. Building from source is the most trustworthy way to run CLU
 
 ## Reporting
 

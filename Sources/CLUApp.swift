@@ -92,7 +92,7 @@ struct CLUApp: App {
             }
         }
 
-        // Standard Mac Settings window: C.L.U. > Settings… (⌘,).
+        // Standard Mac Settings window: CLU > Settings… (⌘,).
         Settings {
             CLUSettingsView(vm: vm)
         }
@@ -112,7 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
         registerGlobalHotKey()
         setupMenuBarIcon()
-        // "Ask C.L.U." in the Services menu of every app.
+        // "Ask CLU" in the Services menu of every app.
         NSApp.servicesProvider = serviceProvider
         NSUpdateDynamicServices()
     }
@@ -142,14 +142,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem?.button {
             // Menu bar extras use a template symbol so they adapt to light, dark and tinted menu bars.
-            if let image = NSImage(systemSymbolName: "bubble.left.fill", accessibilityDescription: "C.L.U.") {
+            if let image = NSImage(systemSymbolName: "bubble.left.fill", accessibilityDescription: "CLU") {
                 image.isTemplate = true
                 button.image = image
             } else {
-                button.title = "C.L.U."
+                button.title = "CLU"
                 button.font = NSFont.systemFont(ofSize: 12, weight: .medium)
             }
-            button.toolTip = "Show or hide C.L.U."
+            button.toolTip = "Show or hide CLU"
             button.action = #selector(statusItemClicked)
             button.target = self
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -167,7 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Menu bar extras should always offer a way to quit (HIG: The menu bar).
     private func showStatusMenu() {
         let menu = NSMenu()
-        let show = menu.addItem(withTitle: "Show C.L.U.", action: #selector(showMainWindow), keyEquivalent: "")
+        let show = menu.addItem(withTitle: "Show CLU", action: #selector(showMainWindow), keyEquivalent: "")
         show.target = self
         let quick = menu.addItem(withTitle: "Quick Ask", action: #selector(showQuickAsk), keyEquivalent: " ")
         quick.keyEquivalentModifierMask = [.option]
@@ -175,7 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settings = menu.addItem(withTitle: "Settings\u{2026}", action: #selector(openSettingsFromMenu), keyEquivalent: ",")
         settings.target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit C.L.U.", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit CLU", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem?.menu = menu
         statusItem?.button?.performClick(nil)
         statusItem?.menu = nil

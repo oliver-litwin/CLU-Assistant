@@ -1,9 +1,9 @@
-# C.L.U. — Rebuild Log (2026-09-24)
+# CLU — Rebuild Log (2026-09-24)
 
-**Target:** `~/Desktop/C.L.U./Source Code/CLU-Swift` (native Swift/SwiftUI macOS app, ~6,200 lines, 15 source files).
-**Rollback snapshot:** `~/Desktop/C.L.U./Backups/pre-rebuild-2026-09-24/` (verified byte-identical copy of `Sources/`, `Package.swift`, docs and the build script taken before any edit).
+**Target:** `~/Desktop/CLU/Source Code/CLU-Swift` (native Swift/SwiftUI macOS app, ~6,200 lines, 15 source files).
+**Rollback snapshot:** `~/Desktop/CLU/Backups/pre-rebuild-2026-09-24/` (verified byte-identical copy of `Sources/`, `Package.swift`, docs and the build script taken before any edit).
 
-**Read this first:** no Swift compiler was available in the environment this rebuild ran in. Every file was syntax-checked with a Swift parser (tree-sitter-swift) and all cross-file references were checked by hand, but **the build has not been compiled.** Run the build script (below) before relying on it. If anything fails, the log in `~/Desktop/C.L.U./Logs/clu_build_output.txt` will point at the line, and your installed app stays untouched.
+**Read this first:** no Swift compiler was available in the environment this rebuild ran in. Every file was syntax-checked with a Swift parser (tree-sitter-swift) and all cross-file references were checked by hand, but **the build has not been compiled.** Run the build script (below) before relying on it. If anything fails, the log in `~/Desktop/CLU/Logs/clu_build_output.txt` will point at the line, and your installed app stays untouched.
 
 ---
 
@@ -64,7 +64,7 @@ reply ─▶ CodeBlockParser ─▶ DispatchManager.propose(action, policy)
 | S4 | KaTeX JS injection via template literal `${…}` | Math passed as a JSON string literal with `</` escaped. |
 | S5 | Google OAuth callback listener bound to all interfaces | Loopback-only (`requiredInterfaceType = .loopback`), per RFC 8252. |
 | S6 | Pasted download links pulled whole files into memory | Fetch capped at 2 MB, non-text MIME types refused, http/https only. |
-| S7 | Legacy Tauri scripts `rm -rf /Applications/C.L.U..app` before checking a replacement exists | Quarantined to `Scripts/legacy-tauri/` with a README. |
+| S7 | Legacy Tauri scripts `rm -rf /Applications/CLU.app` before checking a replacement exists | Quarantined to `Scripts/legacy-tauri/` with a README. |
 | S8 | One-click "Clear All" history wipe | Confirmation dialog. |
 
 ## 4. Bug fixes
@@ -125,11 +125,11 @@ Suggestion chips data + two unused button styles (chips were removed from the UI
 
 ## 8. Run instructions
 
-**Build & install:** double-click `~/Desktop/C.L.U./Scripts/build-clu-app.command`.
+**Build & install:** double-click `~/Desktop/CLU/Scripts/build-clu-app.command`.
 
 **Tests:**
 ```bash
-cd ~/Desktop/C.L.U./Source\ Code/CLU-Swift
+cd ~/Desktop/CLU/Source\ Code/CLU-Swift
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 ```
 
@@ -137,7 +137,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 
 **Rollback:**
 ```bash
-cd ~/Desktop/C.L.U.
+cd ~/Desktop/CLU
 rm -rf "Source Code/CLU-Swift/Sources" "Source Code/CLU-Swift/Tests"
 cp -R Backups/pre-rebuild-2026-09-24/Sources "Source Code/CLU-Swift/"
 cp Backups/pre-rebuild-2026-09-24/Package.swift "Source Code/CLU-Swift/"

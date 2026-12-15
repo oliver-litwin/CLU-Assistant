@@ -35,7 +35,7 @@ struct WritingStyleView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Write Like Me")
                     .font(.title2.weight(.semibold)).foregroundColor(.cluInk)
-                Text("C.L.U. learns how you write, then drafts emails, messages and posts in your voice.")
+                Text("CLU learns how you write, then drafts emails, messages and posts in your voice.")
                     .font(.subheadline).foregroundColor(.cluMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -98,7 +98,7 @@ struct WritingStyleView: View {
                             }
                             Button("Cancel", role: .cancel) {}
                         } message: {
-                            Text("C.L.U. will go back to its own writing style for drafts.")
+                            Text("CLU will go back to its own writing style for drafts.")
                         }
                 }
                 Spacer()

@@ -10,7 +10,7 @@ let package = Package(
             path: "Sources",
             exclude: ["Assets"],   // icon + logo are bundled by the build script
             swiftSettings: [
-                .swiftLanguageMode(.v6)   // keep Swift 5 mode to avoid strict-concurrency errors
+                .swiftLanguageMode(.v6)   // strict concurrency checking
             ],
             linkerSettings: [
                 .linkedFramework("Speech"),

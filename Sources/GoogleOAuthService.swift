@@ -19,8 +19,8 @@ import Security
 ///     type "Desktop app". Copy the Client ID (and Client Secret — for a
 ///     Desktop-app client this secret is not treated as confidential by
 ///     Google, it's fine to ship in the app binary).
-///  5. Either paste both into C.L.U. > Settings > Attention Board, or put
-///     them in ~/Desktop/C.L.U./Config/google-oauth.env as
+///  5. Either paste both into CLU > Settings > Attention Board, or put
+///     them in ~/Desktop/CLU/Config/google-oauth.env as
 ///     GOOGLE_CLIENT_ID="..." and GOOGLE_CLIENT_SECRET="..." so the build
 ///     script embeds them in the app's Info.plist.
 ///
@@ -324,7 +324,7 @@ final class GoogleOAuthService: ObservableObject {
 
             let body = """
             <html><body style="font-family: -apple-system, sans-serif; text-align:center; padding-top: 80px;">
-            <h2>You're signed in.</h2><p>You can close this tab and go back to C.L.U.</p>
+            <h2>You're signed in.</h2><p>You can close this tab and go back to CLU</p>
             </body></html>
             """
             let response = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"

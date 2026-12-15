@@ -267,7 +267,7 @@ final class OllamaService: Sendable {
         }
         guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let text = json["response"] as? String else {
-            throw OllamaError(message: "Ollama sent a reply C.L.U. couldn't read.")
+            throw OllamaError(message: "Ollama sent a reply CLU couldn't read.")
         }
         return Self.removingThinking(text)
     }

@@ -1,15 +1,15 @@
 # Changelog
 
-All notable changes to C.L.U. are listed here.
+All notable changes to CLU are listed here.
 
 ## 2.2 (December 2026)
 
 ### Added
 - **Quick Ask.** ⌥Space opens a floating panel over any app. Answers stream in place and are saved to your chats; ⌘O continues in the main window. Settings can switch ⌥Space back to opening the main window.
-- **Ask C.L.U. in the Services menu.** Select text in any app, right-click and choose Services > Ask C.L.U. to summarise, explain, reply to or rewrite it.
+- **Ask CLU in the Services menu.** Select text in any app, right-click and choose Services > Ask CLU to summarise, explain, reply to or rewrite it.
 - **Chat with a folder.** Drop a folder on the chat to search it: text, code, PDF and Word files are split into passages and only the ones that match each message are added. Matching is by meaning when Smart recall is on.
 - **Looks at your files.** The model can list folders, read documents, search with Spotlight and check system info on its own. Read-only, inside your home folder, never keys, passwords, mail or messages.
-- **Write Like Me.** Paste a few things you've written and C.L.U. drafts emails and messages in your voice. Only the style notes are kept.
+- **Write Like Me.** Paste a few things you've written and CLU drafts emails and messages in your voice. Only the style notes are kept.
 - **Memory manager.** Browse, search, add, edit and delete memories in Settings, with undo.
 - **Chat encryption (optional).** AES-256-GCM with a key kept in your Keychain.
 - CodeQL code scanning, contributor guide, issue templates and roadmap.
@@ -24,14 +24,15 @@ All notable changes to C.L.U. are listed here.
 - 74 automated tests, including prompt-injection and evasion cases for the approval gate.
 
 ### Changed
+- **C.L.U. is now CLU**, with a new logo and app icon redrawn as vector art so they're sharp at every size. Your chats, memory and settings carry over; the app installs as `CLU.app` and replaces the old `C.L.U..app`.
 - Attaching a folder no longer pastes up to 30,000 characters of it into every message.
 - Builds cleanly under Swift 6 strict concurrency checking.
 
 ## 2.1 (December 2026)
 
 ### Added
-- First-run welcome: explains C.L.U., asks what to call you, checks Ollama and offers a one-click download of a model sized for your Mac.
-- Settings window (C.L.U. > Settings…, ⌘,) with name, appearance (System, Light, Dark), model picker, Attention Board credentials and Smart recall.
+- First-run welcome: explains CLU, asks what to call you, checks Ollama and offers a one-click download of a model sized for your Mac.
+- Settings window (CLU > Settings…, ⌘,) with name, appearance (System, Light, Dark), model picker, Attention Board credentials and Smart recall.
 - Smart recall: finds memories by meaning using a local embedding model, with keyword matching as a fallback.
 - Light appearance support across the app.
 - Starter suggestions on the empty chat screen.

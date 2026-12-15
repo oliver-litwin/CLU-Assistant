@@ -2,7 +2,7 @@ import XCTest
 @testable import CLU
 
 // Pure-logic tests for the rebuilt service layer. Run with:
-//   cd ~/Desktop/C.L.U./Source\ Code/CLU-Swift && swift test
+//   cd ~/Desktop/CLU/Source\ Code/CLU-Swift && swift test
 // (`swift build` / the build script never compiles this target.)
 
 final class DispatchClassificationTests: XCTestCase {
@@ -79,9 +79,9 @@ final class CodeBlockParserTests: XCTestCase {
 final class MemoryStoreTests: XCTestCase {
 
     func testEntriesSplitOnSeparatorsAndBlankLines() {
-        let raw = "# C.L.U. Memory\n\n---\n\nOliver studies Psychology A Level.\n\nPrefers concise answers always."
+        let raw = "# CLU Memory\n\n---\n\nOliver studies Psychology A Level.\n\nPrefers concise answers always."
         let entries = MemoryStore.entries(from: raw)
-        XCTAssertEqual(entries, ["# C.L.U. Memory", "Oliver studies Psychology A Level.", "Prefers concise answers always."])
+        XCTAssertEqual(entries, ["# CLU Memory", "Oliver studies Psychology A Level.", "Prefers concise answers always."])
     }
 
     func testRankingPrefersMoreMatchingTokens() {

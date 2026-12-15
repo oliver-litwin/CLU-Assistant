@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-// The Settings window (C.L.U. > Settings…).
+// The Settings window (CLU > Settings…).
 
 // MARK: - Settings View
 
@@ -38,7 +38,7 @@ struct CLUSettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Settings")
                         .font(.title2.weight(.semibold)).foregroundColor(.cluInk)
-                    Text("C.L.U. v\(appVersion)")
+                    Text("CLU v\(appVersion)")
                         .font(.subheadline).foregroundColor(Color.cluInk.opacity(0.55))
                 }
                 Spacer()
@@ -51,7 +51,7 @@ struct CLUSettingsView: View {
                 VStack(alignment: .leading, spacing: 0) {
 
                     // ── Process stats ─────────────────────────────────
-                    settingSection("C.L.U. PROCESS") {
+                    settingSection("CLU PROCESS") {
                         HStack(spacing: 10) {
                             statTile("MEMORY",     String(format: "%.0f MB",  cluMemMB),    "resident")
                             statTile("CPU",        String(format: "%.1f%%",   cluCPU),      "live")
@@ -62,7 +62,7 @@ struct CLUSettingsView: View {
 
                     // ── You ───────────────────────────────────────────
                     settingSection("YOU") {
-                        CLUFormField(label: "Your name", placeholder: "What should C.L.U. call you?", value: $vm.userName)
+                        CLUFormField(label: "Your name", placeholder: "What should CLU call you?", value: $vm.userName)
                     }
 
                     // ── Writing style ─────────────────────────────────
@@ -120,7 +120,7 @@ struct CLUSettingsView: View {
                                 .pickerStyle(.segmented).labelsHidden()
                                 .frame(width: 220)
                             }
-                            Text("Quick Ask floats over any app. Select text anywhere and choose Services \u{203A} Ask C.L.U. to ask about it. Answers are saved to your chats.")
+                            Text("Quick Ask floats over any app. Select text anywhere and choose Services \u{203A} Ask CLU to ask about it. Answers are saved to your chats.")
                                 .font(.subheadline).foregroundColor(Color.cluInk.opacity(0.55))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -229,7 +229,7 @@ struct CLUSettingsView: View {
                             CLUFormField(label: "Google client ID", placeholder: "Optional", value: $googleClientID)
                             CLUFormField(label: "Google client secret", placeholder: "Optional", value: $googleClientSecret)
                             Text(GoogleOAuthConfig.isConfigured && googleClientID.isEmpty
-                                 ? "Using the credentials built into this copy of C.L.U."
+                                 ? "Using the credentials built into this copy of CLU"
                                  : "Only needed for the Attention Board. Create a free \"Desktop app\" OAuth client in Google Cloud Console.")
                                 .font(.subheadline).foregroundColor(.cluMuted)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -351,14 +351,14 @@ struct CLUSettingsView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(alignment: .top, spacing: 12) {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text("Let C.L.U. look at your files")
+                                    Text("Let CLU look at your files")
                                         .font(.callout.weight(.medium)).foregroundColor(.cluInk)
                                     Text("Read-only. It can list folders, read documents and search with Spotlight inside your home folder. Keys, passwords, mail and messages are off limits, and it never looks when a message involves web pages or documents.")
                                         .font(.subheadline).foregroundColor(Color.cluInk.opacity(0.55))
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                                 Spacer(minLength: 8)
-                                Toggle("Let C.L.U. look at your files", isOn: $vm.toolsEnabled)
+                                Toggle("Let CLU look at your files", isOn: $vm.toolsEnabled)
                                     .toggleStyle(.switch).labelsHidden().controlSize(.small)
                             }
                             VStack(alignment: .leading, spacing: 6) {

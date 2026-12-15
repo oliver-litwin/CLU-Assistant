@@ -84,7 +84,7 @@ final class ChatViewModel: ObservableObject {
     @AppStorage("clu.ollamaURL") var ollamaURL = OllamaService.defaultBaseURL
     @AppStorage("clu.modelName") var modelName = "clu"
     @AppStorage("clu.autoRun") var autoRun = false
-    /// What C.L.U. calls the person. Empty = no name used anywhere.
+    /// What CLU calls the person. Empty = no name used anywhere.
     @AppStorage("clu.userName") var userName = ""
     /// False until the first-run welcome has been completed or skipped.
     @AppStorage("clu.hasOnboarded") var hasOnboarded = false
@@ -248,7 +248,7 @@ final class ChatViewModel: ObservableObject {
                 ? ""
                 : "\n- Call them \"\(firstName)\" only when it adds something (emphasis, important info). Don't pepper their name into every reply."
             base = """
-            You are C.L.U. (Codified Likeness Utility), \(owner)'s personal AI. You run on their Mac through a local model, and their chats and memory are stored only on this computer. Think Jarvis from Iron Man: intelligent, capable, deeply integrated, and working in their service.
+            You are CLU (Codified Likeness Utility), \(owner)'s personal AI. You run on their Mac through a local model, and their chats and memory are stored only on this computer. Think Jarvis from Iron Man: intelligent, capable, deeply integrated, and working in their service.
 
             Current date and time: \(dateStr), \(timeStr) (\(tzName))
 
@@ -474,8 +474,8 @@ final class ChatViewModel: ObservableObject {
         // Auto-run: execute the first runnable block, through the gate.
         if turn.autoRun, let first = CodeBlockParser.executableBlocks(in: finalText).first {
             let rationale = untrusted
-                ? "Auto-run from C.L.U.'s latest reply. This reply drew on web pages, documents or files, so it needs your approval."
-                : "Auto-run from C.L.U.'s latest reply."
+                ? "Auto-run from CLU's latest reply. This reply drew on web pages, documents or files, so it needs your approval."
+                : "Auto-run from CLU's latest reply."
             await executeCode(language: first.lang,
                               code: first.code,
                               autoApproveUpTo: DispatchTrigger.autoRun(untrusted: untrusted).autoApproveCeiling,
@@ -1151,7 +1151,7 @@ final class ChatViewModel: ObservableObject {
     private func sendBackgroundNotification(preview: String) {
         guard canUseNotifications, !NSApp.isActive, !preview.isEmpty else { return }
         let content = UNMutableNotificationContent()
-        content.title = "C.L.U."
+        content.title = "CLU"
         content.body = String(preview.prefix(140))
         content.sound = .default
         let req = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
@@ -1181,7 +1181,7 @@ final class ChatViewModel: ObservableObject {
         guard !finished.isEmpty else { return }
 
         let content = finished.map { msg -> String in
-            let header = msg.role == .user ? "## You" : "## C.L.U."
+            let header = msg.role == .user ? "## You" : "## CLU"
             return header + "\n\n" + msg.content
         }.joined(separator: "\n\n---\n\n")
 
@@ -1221,7 +1221,7 @@ final class ChatViewModel: ObservableObject {
         :not(pre)>code{background:#1a1a1a;padding:2px 5px;border-radius:4px}
         hr{border:none;border-top:1px solid #1a1a1a;margin:20px 0}
         </style></head>
-        <body><h1>C.L.U. — Chat Export</h1>
+        <body><h1>CLU — Chat Export</h1>
         \(body)</body></html>
         """
 

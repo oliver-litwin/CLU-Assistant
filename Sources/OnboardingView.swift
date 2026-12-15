@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 // MARK: - First-run welcome
 
-/// Shown once on first launch. Explains what C.L.U. is, asks what to call the
+/// Shown once on first launch. Explains what CLU is, asks what to call the
 /// person, and checks a local model is available. Skippable (HIG: Onboarding).
 struct OnboardingView: View {
     @ObservedObject var vm: ChatViewModel
@@ -19,7 +19,7 @@ struct OnboardingView: View {
             CLULogoView(size: 64)
                 .padding(.bottom, 18)
                 .accessibilityHidden(true)
-            Text("Welcome to C.L.U.")
+            Text("Welcome to CLU")
                 .font(.system(size: 26, weight: .semibold))
                 .foregroundColor(.cluInk)
             Text("A private AI assistant that runs on your Mac.")
@@ -31,14 +31,14 @@ struct OnboardingView: View {
                 feature("lock.shield", "Private by design",
                         "Uses a local model through Ollama. Your chats and memory are stored only on this Mac.")
                 feature("brain", "Remembers what matters",
-                        "Save anything to memory and C.L.U. brings it up in later chats.")
+                        "Save anything to memory and CLU brings it up in later chats.")
                 feature("checkmark.shield", "You stay in control",
                         "It can run code on your Mac, and always asks before anything risky.")
             }
             .padding(.top, 28)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("What should C.L.U. call you?")
+                Text("What should CLU call you?")
                     .font(.callout.weight(.medium))
                     .foregroundColor(.cluInk)
                 TextField("Your name (optional)", text: $name)
@@ -120,7 +120,7 @@ struct OnboardingView: View {
                     Text("Looking for Ollama\u{2026}")
                 } else {
                     Image(systemName: "exclamationmark.triangle.fill")
-                    Text("C.L.U. needs Ollama, the free app that runs AI models on your Mac.")
+                    Text("CLU needs Ollama, the free app that runs AI models on your Mac.")
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)

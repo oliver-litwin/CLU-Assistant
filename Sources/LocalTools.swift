@@ -140,7 +140,7 @@ enum LocalTools {
         guard let items = try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey],
                                                       options: [.skipsHiddenFiles]) else {
             return Result(activity: "Couldn\u{2019}t open \(shown)",
-                          output: "Error: \(shown) doesn't exist, isn't a folder, or C.L.U. hasn't been given access to it.")
+                          output: "Error: \(shown) doesn't exist, isn't a folder, or CLU hasn't been given access to it.")
         }
         let sorted = items.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
         var lines: [String] = []
@@ -170,7 +170,7 @@ enum LocalTools {
         guard let text = DocumentLibrary.extractText(from: url, size: size),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return Result(activity: "Couldn\u{2019}t read \(shown)",
-                          output: "Error: \(shown) isn't a text, PDF or Word file C.L.U. can read, or it's too large.")
+                          output: "Error: \(shown) isn't a text, PDF or Word file CLU can read, or it's too large.")
         }
         return Result(activity: "Read \(shown)", output: clip("Contents of \(shown):\n" + text))
     }

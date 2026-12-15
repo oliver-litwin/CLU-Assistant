@@ -1,6 +1,6 @@
 # Security policy
 
-C.L.U. runs AI-written code on your Mac and keeps personal conversations, so security is part of the design, not an add-on. The full threat model is in [docs/SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md).
+CLU runs AI-written code on your Mac and keeps personal conversations, so security is part of the design, not an add-on. The full threat model is in [docs/SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md).
 
 ## Reporting a vulnerability
 
@@ -10,7 +10,7 @@ Helpful details to include:
 
 - what an attacker could do, and what they would need (a web page, a link, local access)
 - steps to reproduce, or a proof of concept
-- the C.L.U. version (Settings shows it) and your macOS version
+- the CLU version (Settings shows it) and your macOS version
 
 You should get a first response within 7 days. Fixes for confirmed issues are released as soon as practical and credited in the [CHANGELOG](CHANGELOG.md) unless you prefer otherwise.
 
@@ -23,6 +23,6 @@ You should get a first response within 7 days. Fixes for confirmed issues are re
 
 ## Scope
 
-In scope: the C.L.U. app and its build scripts in this repository.
+In scope: the CLU app and its build scripts in this repository.
 
 Out of scope: Ollama and the models it runs, macOS itself, and third-party services you choose to connect (Serper web search, Google). Report problems with those to their maintainers.

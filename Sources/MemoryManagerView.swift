@@ -5,7 +5,7 @@ import AppKit
 //  MemoryManagerView.swift
 //  ---------------------------------------------------------------------------
 //  Settings > Persistent Memory > Manage. Browse, search, add, edit and
-//  delete what C.L.U. knows, without hand-editing ~/CLU-memory.md.
+//  delete what CLU knows, without hand-editing ~/CLU-memory.md.
 // =============================================================================
 
 private struct MemoryRow: Identifiable {
@@ -90,7 +90,7 @@ struct MemoryManagerView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Memory")
                         .font(.title2.weight(.semibold)).foregroundColor(.cluInk)
-                    Text("What C.L.U. knows about you. The most relevant entries are added to each message.")
+                    Text("What CLU knows about you. The most relevant entries are added to each message.")
                         .font(.subheadline).foregroundColor(.cluMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -131,7 +131,7 @@ struct MemoryManagerView: View {
                 .accessibilityHidden(true)
             Text("No memories yet")
                 .font(.headline).foregroundColor(.cluInk)
-            Text("Add things C.L.U. should always know, like your projects, preferences and the people you mention. You can also save any reply with the brain button under it.")
+            Text("Add things CLU should always know, like your projects, preferences and the people you mention. You can also save any reply with the brain button under it.")
                 .font(.callout).foregroundColor(.cluMuted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
