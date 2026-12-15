@@ -184,7 +184,7 @@ struct QuickAskView: View {
     @FocusState private var fieldFocused: Bool
     @State private var answerHeight: CGFloat = 0
 
-    private static let suggestions = ["Summarise this", "Explain this", "Draft a reply", "Fix the grammar", "Translate into Polish"]
+    private static let suggestions = ["Summarise this", "Explain this", "Draft a reply", "Fix the grammar", "Make it shorter"]
 
     private var answer: ChatMessage? {
         guard let id = state.sessionId, vm.currentSessionId == id else { return nil }

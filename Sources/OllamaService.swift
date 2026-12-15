@@ -16,7 +16,9 @@ struct OllamaError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-final class OllamaService {
+/// Immutable (base URL, model name, a thread-safe usage log), so it can be
+/// handed to background work freely.
+final class OllamaService: Sendable {
     static let defaultBaseURL = "http://127.0.0.1:11434"
     /// Tokens the model can see at once. Macs with 16 GB+ get a larger window
     /// so long chats keep more history. The UI's context meter reads this.
