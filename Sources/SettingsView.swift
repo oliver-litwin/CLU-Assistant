@@ -345,14 +345,28 @@ struct CLUSettingsView: View {
                     }
 
                     // ── Code execution ────────────────────────────────
-                    settingSection("CODE EXECUTION") {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("▶ Run executes immediately. High-risk commands (rm -rf, sudo, curl, etc.) ask for approval first.")
-                            Text("⚡ Auto-run follows the same rule, and always asks when the reply used fetched web pages or search results.")
-                            Text("Every command is logged to ~/Library/Logs/CLU/dispatch.log")
+                    settingSection("FILES AND CODE") {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack(alignment: .top, spacing: 12) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Let C.L.U. look at your files")
+                                        .font(.callout.weight(.medium)).foregroundColor(.cluInk)
+                                    Text("Read-only. It can list folders, read documents and search with Spotlight inside your home folder. Keys, passwords, mail and messages are off limits, and it never looks when a message involves web pages or documents.")
+                                        .font(.subheadline).foregroundColor(Color.cluInk.opacity(0.55))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 8)
+                                Toggle("Let C.L.U. look at your files", isOn: $vm.toolsEnabled)
+                                    .toggleStyle(.switch).labelsHidden().controlSize(.small)
+                            }
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("▶ Run executes immediately. High-risk commands (rm -rf, sudo, curl, etc.) ask for approval first.")
+                                Text("⚡ Auto-run follows the same rule, and always asks when the reply drew on web pages, selected text, documents or files.")
+                                Text("Every command is logged to ~/Library/Logs/CLU/dispatch.log")
+                            }
+                            .font(.subheadline).foregroundColor(Color.cluInk.opacity(0.55))
+                            .fixedSize(horizontal: false, vertical: true)
                         }
-                        .font(.subheadline).foregroundColor(Color.cluInk.opacity(0.55))
-                        .fixedSize(horizontal: false, vertical: true)
                     }
 
                     // ── Personas ──────────────────────────────────────

@@ -333,19 +333,21 @@ struct MainContentView: View {
 
                         if let folderName = vm.indexedFolderName {
                             HStack(spacing: 6) {
-                                Image(systemName: vm.indexedFolderContent == nil ? "folder.badge.plus" : "folder.fill")
+                                Image(systemName: vm.indexedFolderReady ? "folder.fill" : "folder.badge.plus")
                                     .font(.subheadline).foregroundColor(.cluMuted)
                                 Text(folderName)
                                     .font(.subheadline).foregroundColor(.cluMuted).lineLimit(1)
-                                if vm.indexedFolderContent == nil {
+                                if !vm.indexedFolderReady {
                                     ProgressView().scaleEffect(0.6)
                                 }
                                 Button { vm.clearFolderIndex() } label: {
                                     Image(systemName: "xmark").font(.caption).foregroundColor(.cluMuted)
                                 }.buttonStyle(.plain)
+                                .accessibilityLabel("Remove folder")
                             }
                             .padding(.horizontal, 12).padding(.vertical, 6)
                             .glassEffect(.regular, in: Capsule(style: .continuous))
+                            .help(vm.libraryStatus ?? folderName)
                         }
 
                         Spacer(minLength: 0)
@@ -422,7 +424,7 @@ struct MainContentView: View {
                     if let folderName = vm.indexedFolderName {
                         Image(systemName: "folder.fill").font(.caption).foregroundColor(.cluMuted)
                         Text(folderName).font(.subheadline).foregroundColor(.cluMuted).lineLimit(1)
-                        if vm.indexedFolderContent == nil { ProgressView().scaleEffect(0.55) }
+                        if !vm.indexedFolderReady { ProgressView().scaleEffect(0.55) }
                         Button { vm.clearFolderIndex() } label: {
                             Image(systemName: "xmark").font(.caption).foregroundColor(.cluMuted)
                         }.buttonStyle(.plain)

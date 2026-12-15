@@ -58,7 +58,12 @@ final class ChatViewModel: ObservableObject {
 
     // Folder indexing
     @Published var indexedFolderName: String? = nil
-    @Published var indexedFolderContent: String? = nil
+    /// The attached folder, read into passages (see DocumentLibrary).
+    @Published private(set) var documentLibrary: DocumentLibrary?
+    /// Shown as the folder badge's tooltip: size, and smart-search progress.
+    @Published private(set) var libraryStatus: String?
+    private var libraryVectors: [String: [Float]] = [:]
+    var indexedFolderReady: Bool { documentLibrary != nil }
 
     // In-chat search (⌘F)
     @Published var inlineSearchQuery = ""
@@ -94,6 +99,8 @@ final class ChatViewModel: ObservableObject {
     @AppStorage("clu.appearance") var appearance = "system"
     /// "Write like me": style notes learned from the user's own writing.
     @AppStorage(StyleProfile.enabledKey) var writingStyleOn = true
+    /// Read-only file and system tools the model may call (LocalTools).
+    @AppStorage(LocalTools.enabledKey) var toolsEnabled = true
     @Published private(set) var styleGuide: String? = StyleProfile.load()
 
     /// Applies the appearance setting to every window, sheet and the Settings window.
@@ -281,8 +288,8 @@ final class ChatViewModel: ObservableObject {
             base += StyleProfile.promptSection(guide: styleGuide, owner: name.isEmpty ? "the user" : firstName)
         }
 
-        if let folderContent = indexedFolderContent, let folderName = indexedFolderName {
-            base += "\n\n## Indexed Folder: \(folderName)\n\(folderContent.prefix(30000))"
+        if let library = documentLibrary {
+            base += "\n\n" + library.promptListing
         }
 
         return base
@@ -375,6 +382,17 @@ final class ChatViewModel: ObservableObject {
             prompt += "\n\n## Relevant Memory\nSelected context from your memory file relevant to this message:\n\n\(memCtx)"
         }
 
+        // Passages from the attached folder that match this message.
+        if let library = documentLibrary {
+            let passages = await DocumentRetriever.relevant(for: turn.query, in: library, vectors: libraryVectors,
+                                                            baseURL: turn.service.baseURL)
+            guard !Task.isCancelled, isCurrent(turn) else { return }
+            if !passages.isEmpty {
+                prompt += DocumentRetriever.promptBlock(passages, folder: library.rootName)
+                untrusted = true
+            }
+        }
+
         let urls = WebFetcher.detectURLs(in: turn.query)
         if !urls.isEmpty {
             var fetched: [String] = []
@@ -404,9 +422,16 @@ final class ChatViewModel: ObservableObject {
 
         guard !Task.isCancelled, isCurrent(turn) else { return }
 
+        // Read-only tools, only on trusted turns: a page, selection or document
+        // in the prompt could otherwise steer the model through someone's files.
+        let offerTools = toolsEnabled && !untrusted && OllamaService.supportsTools(turn.service.modelName)
+        if offerTools {
+            prompt += "\n\n## Looking things up\nYou can look at this Mac with read-only tools: list_directory, read_file, search_files and system_info. Use them when the answer depends on the user's files or this Mac, instead of asking them to run code. You can't change, move or delete anything with them."
+        }
+
         // 2. Stream the reply into the placeholder.
         do {
-            for try await chunk in turn.service.stream(messages: turn.history, systemPrompt: prompt) {
+            for try await chunk in turn.service.stream(messages: turn.history, systemPrompt: prompt, tools: offerTools) {
                 guard !Task.isCancelled, isCurrent(turn), let i = indexOfMessage(turn.assistantId) else { break }
                 messages[i].content += chunk
             }
@@ -443,10 +468,13 @@ final class ChatViewModel: ObservableObject {
             Task { await self.autoGenerateTitle(for: firstUser.content, sessionId: sessionId, service: service) }
         }
 
+        // A file the model read can carry instructions just like a web page.
+        if turn.service.toolUsage.used { untrusted = true }
+
         // Auto-run: execute the first runnable block, through the gate.
         if turn.autoRun, let first = CodeBlockParser.executableBlocks(in: finalText).first {
             let rationale = untrusted
-                ? "Auto-run from C.L.U.'s latest reply. This turn used web content, so it needs your approval."
+                ? "Auto-run from C.L.U.'s latest reply. This reply drew on web pages, documents or files, so it needs your approval."
                 : "Auto-run from C.L.U.'s latest reply."
             await executeCode(language: first.lang,
                               code: first.code,
@@ -951,72 +979,63 @@ final class ChatViewModel: ObservableObject {
         let token = UUID()
         indexingToken = token
         indexedFolderName = url.lastPathComponent
-        indexedFolderContent = nil // spinner while building
+        documentLibrary = nil
+        libraryVectors = [:]
+        libraryStatus = "Reading \(url.lastPathComponent)\u{2026}"
         Task {
-            let content = await Task.detached(priority: .userInitiated) {
-                ChatViewModel.buildFolderIndex(url: url)
+            let library = await Task.detached(priority: .userInitiated) {
+                DocumentLibrary.build(url: url)
             }.value
             guard indexingToken == token else { return }   // superseded or cleared
-            indexedFolderContent = content
+            documentLibrary = library
+            libraryStatus = library.summary
+            if isModelInstalled(SemanticMemory.model), !library.chunks.isEmpty {
+                await embedLibrary(library, token: token)
+            }
+        }
+    }
+
+    /// Embeds passages for search by meaning, reusing cached vectors.
+    private func embedLibrary(_ library: DocumentLibrary, token: UUID) async {
+        var cache = await Task.detached(priority: .utility) { DocumentVectorCache.load() }.value
+        let missing = library.chunks.filter { cache[$0.key] == nil }
+        let total = library.chunks.count
+        var done = total - missing.count
+        var start = 0
+        while start < missing.count {
+            guard indexingToken == token else { return }
+            let batch = Array(missing[start..<min(start + 32, missing.count)])
+            guard let vectors = try? await SemanticMemory.embed(batch.map { "search_document: " + $0.text }, baseURL: ollamaURL),
+                  vectors.count == batch.count
+            else {
+                if indexingToken == token { libraryStatus = library.summary + " \u{00B7} keyword search" }
+                return
+            }
+            for (chunk, vector) in zip(batch, vectors) { cache[chunk.key] = vector }
+            done += batch.count
+            start += batch.count
+            if indexingToken == token {
+                libraryStatus = "Learning \(library.rootName): \(done) of \(total) passages"
+            }
+        }
+        guard indexingToken == token else { return }
+        var vectors: [String: [Float]] = [:]
+        for chunk in library.chunks { vectors[chunk.key] = cache[chunk.key] }
+        libraryVectors = vectors
+        libraryStatus = library.summary + " \u{00B7} search by meaning"
+        if !missing.isEmpty {
+            let keep = Set(library.chunks.map(\.key))
+            let snapshot = cache
+            Task.detached(priority: .utility) { DocumentVectorCache.save(snapshot, keep: keep) }
         }
     }
 
     func clearFolderIndex() {
         indexingToken = UUID()
         indexedFolderName = nil
-        indexedFolderContent = nil
-    }
-
-    /// Runs on a background thread (never the main actor).
-    nonisolated static func buildFolderIndex(url: URL) -> String {
-        var lines: [String] = ["# Folder Index: \(url.lastPathComponent)", ""]
-        let fm = FileManager.default
-        let textExtensions: Set<String> = ["txt", "md", "swift", "py", "js", "ts", "html", "css", "json", "xml",
-                                           "yaml", "yml", "sh", "bash", "csv", "log", "rb", "go", "rs", "c", "cpp", "h"]
-        guard let enumerator = fm.enumerator(
-            at: url,
-            includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]
-        ) else { return "(could not read folder)" }
-
-        var fileContents: [String] = []
-        var totalContentSize = 0
-        var fileCount = 0
-        let basePath = url.standardizedFileURL.path
-
-        while let fileURL = enumerator.nextObject() as? URL {
-            guard let values = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-                  values.isRegularFile == true else { continue }
-
-            fileCount += 1
-            if fileCount > 5000 {
-                lines.append("- … (stopped listing after 5,000 files)")
-                break
-            }
-
-            let ext = fileURL.pathExtension.lowercased()
-            let size = values.fileSize ?? 0
-            let fullPath = fileURL.standardizedFileURL.path
-            let relativePath = fullPath.hasPrefix(basePath + "/")
-                ? String(fullPath.dropFirst(basePath.count + 1))
-                : fileURL.lastPathComponent
-
-            lines.append("- \(relativePath) (\(size) bytes)")
-
-            // Inline small text files, up to 500 KB total.
-            if textExtensions.contains(ext), size < 50_000, totalContentSize < 500_000,
-               let text = try? String(contentsOf: fileURL, encoding: .utf8) {
-                fileContents.append("### \(relativePath)\n```\(ext)\n\(text.prefix(5000))\n```")
-                totalContentSize += min(text.count, 5000)
-            }
-        }
-
-        if !fileContents.isEmpty {
-            lines.append("")
-            lines.append("## File Contents")
-            lines.append(contentsOf: fileContents)
-        }
-        return lines.joined(separator: "\n")
+        documentLibrary = nil
+        libraryVectors = [:]
+        libraryStatus = nil
     }
 
     // MARK: - Voice recording

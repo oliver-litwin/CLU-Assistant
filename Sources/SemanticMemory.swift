@@ -108,7 +108,7 @@ enum SemanticMemory {
 
     // MARK: Ollama /api/embed
 
-    private static func embed(_ inputs: [String], baseURL: String) async throws -> [[Float]] {
+    static func embed(_ inputs: [String], baseURL: String) async throws -> [[Float]] {
         var result: [[Float]] = []
         // Batches keep each request small even with a large memory file.
         var start = 0

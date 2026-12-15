@@ -40,9 +40,35 @@ final class OllamaService {
     /// breaking out of the `for try await` loop) tears down the HTTP request,
     /// so Ollama actually stops generating instead of burning GPU in the
     /// background.
-    func stream(messages: [ChatMessage], systemPrompt: String) -> AsyncThrowingStream<String, Error> {
+    /// Records whether a reply used local tools, so the caller can treat the
+    /// turn as untrusted (a file the model read may contain instructions).
+    final class ToolUsage: @unchecked Sendable {
+        private let lock = NSLock()
+        private var activities: [String] = []
+        func record(_ activity: String) { lock.withLock { activities.append(activity) } }
+        var used: Bool { lock.withLock { !activities.isEmpty } }
+    }
+
+    let toolUsage = ToolUsage()
+
+    private static let toolSupportLock = NSLock()
+    nonisolated(unsafe) private static var modelsWithoutTools: Set<String> = []
+
+    static func supportsTools(_ model: String) -> Bool {
+        toolSupportLock.withLock { !modelsWithoutTools.contains(model) }
+    }
+
+    private static func markNoTools(_ model: String) {
+        toolSupportLock.withLock { _ = modelsWithoutTools.insert(model) }
+    }
+
+    /// Streams the assistant reply. With `tools`, the model may call the
+    /// read-only LocalTools; each call shows up in the reply as a short
+    /// quoted line ("Read ~/notes.md") and its result goes back to the model.
+    func stream(messages: [ChatMessage], systemPrompt: String, tools: Bool = false) -> AsyncThrowingStream<String, Error> {
         let baseURL = self.baseURL
         let modelName = self.modelName
+        let usage = self.toolUsage
 
         return AsyncThrowingStream { continuation in
             let task = Task {
@@ -50,13 +76,6 @@ final class OllamaService {
                     guard let url = URL(string: "\(baseURL)/api/chat") else {
                         throw OllamaError(message: "Invalid Ollama URL: \(baseURL)")
                     }
-
-                    var req = URLRequest(url: url)
-                    req.httpMethod = "POST"
-                    req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                    // Idle timeout between packets — generous because the first
-                    // token can take a while when Ollama is cold-loading a model.
-                    req.timeoutInterval = 300
 
                     // Keep the newest messages that fit, so the system prompt
                     // (instructions, memory) is never the part that gets cut.
@@ -68,55 +87,118 @@ final class OllamaService {
                     if fitted.dropped > 0 {
                         system += "\n\n(Note: the \(fitted.dropped) oldest message\(fitted.dropped == 1 ? "" : "s") of this chat were left out to fit your context window.)"
                     }
-                    var apiMessages: [[String: String]] = [
+                    var apiMessages: [[String: Any]] = [
                         ["role": "system", "content": system]
                     ]
                     apiMessages += fitted.messages.map { ["role": $0.role.rawValue, "content": $0.content] }
 
-                    let body: [String: Any] = [
-                        "model": modelName,
-                        "messages": apiMessages,
-                        "stream": true,
-                        "options": [
-                            "temperature": 0.15,
-                            "num_predict": OllamaService.replyReserve,
-                            "num_ctx": OllamaService.contextWindow,
-                            "top_p": 0.9,
-                            "repeat_penalty": 1.1
+                    var offerTools = tools && Self.supportsTools(modelName)
+                    var toolChars = 0
+                    var round = 0
+                    var endsWithBreak = true
+
+                    func emit(_ text: String) {
+                        guard !text.isEmpty else { return }
+                        continuation.yield(text)
+                        endsWithBreak = text.hasSuffix("\n\n")
+                    }
+
+                    while true {
+                        round += 1
+                        let useTools = offerTools && round <= LocalTools.maxRounds
+
+                        var req = URLRequest(url: url)
+                        req.httpMethod = "POST"
+                        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                        // Idle timeout between packets — generous because the first
+                        // token can take a while when Ollama is cold-loading a model.
+                        req.timeoutInterval = 300
+                        var body: [String: Any] = [
+                            "model": modelName,
+                            "messages": apiMessages,
+                            "stream": true,
+                            "options": [
+                                "temperature": 0.15,
+                                "num_predict": OllamaService.replyReserve,
+                                "num_ctx": OllamaService.contextWindow,
+                                "top_p": 0.9,
+                                "repeat_penalty": 1.1
+                            ]
                         ]
-                    ]
-                    req.httpBody = try JSONSerialization.data(withJSONObject: body)
+                        if useTools { body["tools"] = LocalTools.schemas }
+                        req.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-                    let (bytes, response) = try await URLSession.shared.bytes(for: req)
-                    guard let http = response as? HTTPURLResponse else {
-                        throw OllamaError(message: "No response from Ollama at \(baseURL).")
-                    }
-                    guard http.statusCode == 200 else {
-                        var errorBody = ""
+                        let (bytes, response) = try await URLSession.shared.bytes(for: req)
+                        guard let http = response as? HTTPURLResponse else {
+                            throw OllamaError(message: "No response from Ollama at \(baseURL).")
+                        }
+                        guard http.statusCode == 200 else {
+                            var errorBody = ""
+                            for try await line in bytes.lines {
+                                errorBody += line
+                                if errorBody.count > 1000 { break }
+                            }
+                            // Models without tool support: remember, and ask again without tools.
+                            if useTools, http.statusCode == 400, errorBody.lowercased().contains("tool") {
+                                Self.markNoTools(modelName)
+                                offerTools = false
+                                round -= 1
+                                continue
+                            }
+                            throw Self.httpError(status: http.statusCode, body: errorBody, model: modelName)
+                        }
+
+                        var content = ""
+                        var calls: [[String: Any]] = []
                         for try await line in bytes.lines {
-                            errorBody += line
-                            if errorBody.count > 1000 { break }
-                        }
-                        throw Self.httpError(status: http.statusCode, body: errorBody, model: modelName)
-                    }
+                            try Task.checkCancellation()
+                            guard !line.isEmpty,
+                                  let data = line.data(using: .utf8),
+                                  let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+                            else { continue }
 
-                    for try await line in bytes.lines {
-                        try Task.checkCancellation()
-                        guard !line.isEmpty,
-                              let data = line.data(using: .utf8),
-                              let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-                        else { continue }
+                            // Ollama reports mid-stream failures as {"error": "..."}.
+                            if let err = json["error"] as? String {
+                                throw OllamaError(message: "Ollama error: \(err)")
+                            }
+                            if let msg = json["message"] as? [String: Any] {
+                                if let chunk = msg["content"] as? String, !chunk.isEmpty {
+                                    content += chunk
+                                    emit(chunk)
+                                }
+                                if let toolCalls = msg["tool_calls"] as? [[String: Any]] {
+                                    calls += toolCalls
+                                }
+                            }
+                            if let done = json["done"] as? Bool, done { break }
+                        }
 
-                        // Ollama reports mid-stream failures as {"error": "..."}.
-                        if let err = json["error"] as? String {
-                            throw OllamaError(message: "Ollama error: \(err)")
+                        guard useTools, !calls.isEmpty else { break }
+
+                        // Run the calls and hand the results back for another round.
+                        apiMessages.append(["role": "assistant", "content": content, "tool_calls": calls])
+                        for call in calls.prefix(4) {
+                            try Task.checkCancellation()
+                            let function = call["function"] as? [String: Any] ?? [:]
+                            let name = function["name"] as? String ?? ""
+                            var arguments = function["arguments"] as? [String: Any] ?? [:]
+                            if arguments.isEmpty, let text = function["arguments"] as? String,
+                               let data = text.data(using: .utf8),
+                               let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+                                arguments = object
+                            }
+                            let result: LocalTools.Result
+                            if toolChars >= LocalTools.maxTotalChars {
+                                result = LocalTools.Result(activity: "Stopped looking (enough for one message)",
+                                                           output: "Tool limit reached for this message. Answer with what you have.")
+                            } else {
+                                result = await LocalTools.run(name: name, arguments: arguments)
+                            }
+                            toolChars += result.output.count
+                            usage.record(result.activity)
+                            emit((endsWithBreak ? "" : "\n\n") + "> " + result.activity + "\n\n")
+                            apiMessages.append(["role": "tool", "content": result.output, "tool_name": name])
                         }
-                        if let msg = json["message"] as? [String: Any],
-                           let chunk = msg["content"] as? String,
-                           !chunk.isEmpty {
-                            continuation.yield(chunk)
-                        }
-                        if let done = json["done"] as? Bool, done { break }
                     }
                     continuation.finish()
                 } catch is CancellationError {

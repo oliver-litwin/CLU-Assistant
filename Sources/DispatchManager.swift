@@ -275,7 +275,7 @@ final class DispatchManager: ObservableObject {
     }
 
     /// Paths that usually hold secrets. Reading them is never "safe".
-    static let sensitivePathPattern =
+    nonisolated static let sensitivePathPattern =
         "(\\.ssh|id_rsa|id_ed25519|id_ecdsa|\\.aws|\\.gnupg|keychains?\\b|\\.netrc|\\.env\\b|cookies|\\.git-credentials|\\.npmrc|\\.pypirc|\\.docker/config)"
 
     // MARK: Shell
