@@ -536,7 +536,7 @@ enum WebEmbed {
 
     /// Encodes `s` as a JavaScript string literal (JSON), safe to embed in a
     /// <script> block. Model output can't break out of the string or the tag.
-    static func jsStringLiteral(_ s: String) -> String {
+    nonisolated static func jsStringLiteral(_ s: String) -> String {
         guard let data = try? JSONEncoder().encode(s),
               let json = String(data: data, encoding: .utf8)
         else { return "\"\"" }
@@ -546,7 +546,7 @@ enum WebEmbed {
             .replacingOccurrences(of: "\u{2029}", with: "\\u2029")
     }
 
-    static func htmlEscape(_ s: String) -> String {
+    nonisolated static func htmlEscape(_ s: String) -> String {
         s.replacingOccurrences(of: "&", with: "&amp;")
          .replacingOccurrences(of: "<", with: "&lt;")
          .replacingOccurrences(of: ">", with: "&gt;")
