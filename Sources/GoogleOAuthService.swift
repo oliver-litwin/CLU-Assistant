@@ -262,15 +262,7 @@ final class GoogleOAuthService: ObservableObject {
 
         let codeTask = Task<String, Error> {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
-                var resumed = false
-                let resumeOnce: (Result<String, Error>) -> Void = { result in
-                    guard !resumed else { return }
-                    resumed = true
-                    switch result {
-                    case .success(let code): continuation.resume(returning: code)
-                    case .failure(let err): continuation.resume(throwing: err)
-                    }
-                }
+                let once = ResumeOnce(continuation)
 
                 listener.newConnectionHandler = { connection in
                     connection.start(queue: .main)
@@ -282,33 +274,33 @@ final class GoogleOAuthService: ObservableObject {
                         guard let requestLine,
                               let path = requestLine.split(separator: " ").dropFirst().first
                         else {
-                            resumeOnce(.failure(GoogleOAuthError.noAuthCode))
+                            once.resume(.failure(GoogleOAuthError.noAuthCode))
                             return
                         }
                         let full = "http://127.0.0.1\(path)"
                         guard let comps = URLComponents(string: full) else {
-                            resumeOnce(.failure(GoogleOAuthError.noAuthCode))
+                            once.resume(.failure(GoogleOAuthError.noAuthCode))
                             return
                         }
                         let items = comps.queryItems ?? []
                         let state = items.first(where: { $0.name == "state" })?.value
                         guard state == expectedState else {
-                            resumeOnce(.failure(GoogleOAuthError.stateMismatch))
+                            once.resume(.failure(GoogleOAuthError.stateMismatch))
                             return
                         }
                         if let error = items.first(where: { $0.name == "error" })?.value {
-                            resumeOnce(.failure(GoogleOAuthError.tokenExchangeFailed(error)))
+                            once.resume(.failure(GoogleOAuthError.tokenExchangeFailed(error)))
                             return
                         }
                         guard let code = items.first(where: { $0.name == "code" })?.value else {
-                            resumeOnce(.failure(GoogleOAuthError.noAuthCode))
+                            once.resume(.failure(GoogleOAuthError.noAuthCode))
                             return
                         }
-                        resumeOnce(.success(code))
+                        once.resume(.success(code))
                     }
                 }
                 listener.stateUpdateHandler = { state in
-                    if case .failed = state { resumeOnce(.failure(GoogleOAuthError.listenerFailed)) }
+                    if case .failed = state { once.resume(.failure(GoogleOAuthError.listenerFailed)) }
                 }
                 listener.start(queue: .main)
             }
@@ -339,6 +331,24 @@ final class GoogleOAuthService: ObservableObject {
             connection.send(content: response.data(using: .utf8), completion: .contentProcessed { _ in
                 completion(requestLine)
             })
+        }
+    }
+}
+
+/// Resumes a continuation at most once, from whichever callback gets there
+/// first (the listener's request handler or its failure handler).
+private final class ResumeOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<String, Error>?
+
+    init(_ continuation: CheckedContinuation<String, Error>) {
+        self.continuation = continuation
+    }
+
+    func resume(_ result: Result<String, Error>) {
+        lock.withLock {
+            continuation?.resume(with: result)
+            continuation = nil
         }
     }
 }

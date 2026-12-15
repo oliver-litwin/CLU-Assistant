@@ -45,17 +45,36 @@ enum SessionStore {
 
     // MARK: Load / save
 
+    /// Set when chats can't be saved because the encryption key is out of
+    /// reach. Shown in Settings; chats stay in memory meanwhile.
+    nonisolated(unsafe) static var saveProblem: String?
+
+    private static var asidePrefix: String { DemoMode.isOn ? "sessions-demo.unreadable-" : "sessions.unreadable-" }
+
+    /// Plain or encrypted JSON → sessions, or nil if it can't be read (yet).
+    static func decode(_ data: Data) -> [SavedSession]? {
+        var json = data
+        if AtRestCrypto.isEncrypted(data) {
+            guard let key = try? AtRestCrypto.existingKey(),
+                  let opened = try? AtRestCrypto.open(data, key: key) else { return nil }
+            json = opened
+        }
+        return try? JSONDecoder().decode([SavedSession].self, from: json)
+    }
+
     static func load() -> [SavedSession] {
         let fm = FileManager.default
         if fm.fileExists(atPath: fileURL.path) {
-            if let data = try? Data(contentsOf: fileURL),
-               let loaded = try? JSONDecoder().decode([SavedSession].self, from: data) {
+            if let data = try? Data(contentsOf: fileURL), let loaded = decode(data) {
                 return loaded.sorted { $0.date > $1.date }
             }
-            // Unreadable file: set it aside rather than overwrite it on the next save.
+            // Unreadable file (damaged, or its key is out of reach): set it
+            // aside rather than overwrite it on the next save.
             let stamp = Int(Date().timeIntervalSince1970)
-            let aside = directory.appendingPathComponent("sessions.unreadable-\(stamp).json")
+            let aside = directory.appendingPathComponent("\(asidePrefix)\(stamp).json")
             try? fm.moveItem(at: fileURL, to: aside)
+        } else if let restored = restoreSetAside() {
+            return restored
         }
         // Demo mode starts from sample chats and never reads real ones.
         if DemoMode.isOn { return DemoMode.sampleSessions() }
@@ -67,20 +86,43 @@ enum SessionStore {
     }
 
     static func save(_ sessions: [SavedSession]) {
-        guard let data = try? JSONEncoder().encode(sessions) else { return }
+        guard let json = try? JSONEncoder().encode(sessions) else { return }
         do {
             try ensureDirectory()
+            var data = json
+            if AtRestCrypto.isEnabled {
+                data = try AtRestCrypto.seal(json, key: try AtRestCrypto.loadOrCreateKey())
+            }
             try PrivateFile.write(data, to: fileURL)
+            saveProblem = nil
             // Only drop the legacy copy once the new file reads back intact.
             if !DemoMode.isOn, UserDefaults.standard.object(forKey: key) != nil,
-               let check = try? Data(contentsOf: fileURL),
-               (try? JSONDecoder().decode([SavedSession].self, from: check)) != nil {
+               let check = try? Data(contentsOf: fileURL), decode(check) != nil {
                 UserDefaults.standard.removeObject(forKey: key)
             }
+        } catch let error as AtRestCrypto.KeyError {
+            // Never fall back to a plain copy when encryption is on.
+            saveProblem = error.message
         } catch {
             // Disk problem: keep the chats somewhere rather than lose them.
-            if !DemoMode.isOn { UserDefaults.standard.set(data, forKey: key) }
+            if !DemoMode.isOn && !AtRestCrypto.isEnabled { UserDefaults.standard.set(json, forKey: key) }
         }
+    }
+
+    /// When the main file is missing, the newest set-aside file that can now
+    /// be read (say the Keychain allowed access again) is put back.
+    private static func restoreSetAside() -> [SavedSession]? {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: directory.path) else { return nil }
+        for name in names.filter({ $0.hasPrefix(asidePrefix) }).sorted(by: >) {
+            let url = directory.appendingPathComponent(name)
+            guard let data = try? Data(contentsOf: url), let sessions = decode(data) else { continue }
+            let restoredName = name.replacingOccurrences(of: ".unreadable-", with: ".restored-")
+            try? fm.moveItem(at: url, to: directory.appendingPathComponent(restoredName))
+            save(sessions)
+            return sessions.sorted { $0.date > $1.date }
+        }
+        return nil
     }
 
     static func clear() {

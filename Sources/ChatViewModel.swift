@@ -741,6 +741,11 @@ final class ChatViewModel: ObservableObject {
         persistSessions()
     }
 
+    /// Rewrites history in the current format (after encryption is switched).
+    func rewriteHistory() {
+        persistSessions()
+    }
+
     private func persistSessions() {
         sessions = SessionStore.applyRetention(sessions)
         SessionStore.save(sessions)
