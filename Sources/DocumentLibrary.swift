@@ -77,6 +77,8 @@ struct DocumentLibrary: Sendable {
     static func build(url: URL) -> DocumentLibrary {
         let fm = FileManager.default
         let base = url.standardizedFileURL.path
+        // /var and /private/var (and other symlinked roots) name the same place.
+        let bases = Array(Set([base, url.resolvingSymlinksInPath().path]))
         var paths: [String] = []
         var chunks: [DocumentChunk] = []
         var fileCount = 0
@@ -100,8 +102,7 @@ struct DocumentLibrary: Sendable {
                 break
             }
 
-            let full = fileURL.standardizedFileURL.path
-            let relative = full.hasPrefix(base + "/") ? String(full.dropFirst(base.count + 1)) : fileURL.lastPathComponent
+            let relative = relativePath(of: fileURL, under: bases)
             paths.append(relative)
 
             guard isSupported(fileURL), !isSensitive(relative),
@@ -118,6 +119,15 @@ struct DocumentLibrary: Sendable {
 
         return DocumentLibrary(rootName: url.lastPathComponent, rootPath: base, fileCount: fileCount,
                                readableCount: readable, paths: paths, chunks: chunks, truncated: truncated)
+    }
+
+    static func relativePath(of fileURL: URL, under bases: [String]) -> String {
+        for full in [fileURL.standardizedFileURL.path, fileURL.resolvingSymlinksInPath().path] {
+            for base in bases where full.hasPrefix(base + "/") {
+                return String(full.dropFirst(base.count + 1))
+            }
+        }
+        return fileURL.lastPathComponent
     }
 
     static func isSupported(_ url: URL) -> Bool {
