@@ -1241,7 +1241,8 @@ final class ChatViewModel: ObservableObject {
 /// to the view model. Replaces a polling loop that could clear the "speaking"
 /// indicator before the utterance had even started.
 private final class SpeechObserver: NSObject, AVSpeechSynthesizerDelegate {
-    var onFinished: ((AVSpeechUtterance) -> Void)?
+    /// Set once when the view model starts; read from the synthesizer's callbacks.
+    nonisolated(unsafe) var onFinished: ((AVSpeechUtterance) -> Void)?
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         onFinished?(utterance)

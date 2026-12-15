@@ -314,7 +314,7 @@ final class GoogleOAuthService: ObservableObject {
         throw GoogleOAuthError.listenerFailed
     }
 
-    private nonisolated static func receiveHTTPRequest(on connection: NWConnection, completion: @escaping (String?) -> Void) {
+    private nonisolated static func receiveHTTPRequest(on connection: NWConnection, completion: @escaping @Sendable (String?) -> Void) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { data, _, _, error in
             guard error == nil, let data, let text = String(data: data, encoding: .utf8) else {
                 completion(nil)

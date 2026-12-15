@@ -16,6 +16,7 @@ private func cluHotKeyHandler(
 
 /// Finds or recreates the chat window. Used by the hotkey, the menu bar icon
 /// and the Dock menu, which used to do nothing once the window was closed.
+@MainActor
 enum MainWindow {
     static var window: NSWindow? {
         NSApp.windows.first { w in

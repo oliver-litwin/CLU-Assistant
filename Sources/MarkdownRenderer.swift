@@ -521,6 +521,8 @@ final class WebViewLoadCache {
     var lastHTML: String = ""
 }
 
+/// Web views are main-thread objects; these helpers are only used from views.
+@MainActor
 enum WebEmbed {
     static func makeWebView() -> WKWebView {
         let prefs = WKWebpagePreferences()

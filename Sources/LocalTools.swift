@@ -207,7 +207,8 @@ enum LocalTools {
         if size > 0 {
             var chars = [CChar](repeating: 0, count: size)
             sysctlbyname("machdep.cpu.brand_string", &chars, &size, nil, 0)
-            lines.insert("Chip: \(String(cString: chars))", at: 1)
+            let bytes = chars.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+            lines.insert("Chip: \(String(decoding: bytes, as: UTF8.self))", at: 1)
         }
         if let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeTotalCapacityKey]),
            let free = values.volumeAvailableCapacityForImportantUsage, let total = values.volumeTotalCapacity {
