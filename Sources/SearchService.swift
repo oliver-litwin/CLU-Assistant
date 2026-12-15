@@ -18,7 +18,8 @@ struct SearchResult {
     let link: String
 }
 
-final class SearchService {
+/// Stateless apart from the Keychain, so safe to share across threads.
+final class SearchService: Sendable {
     static let shared = SearchService()
 
     private static let keychainAccount = "serper_api_key"

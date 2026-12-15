@@ -24,7 +24,8 @@ enum LocalTools {
 
     // MARK: Schemas (Ollama / OpenAI function format)
 
-    static let schemas: [[String: Any]] = [
+    /// Built once and never mutated.
+    nonisolated(unsafe) static let schemas: [[String: Any]] = [
         function("list_directory",
                  "List the files and folders in a folder on the user's Mac. Use ~ for the home folder.",
                  ["path": ["type": "string", "description": "Folder path, e.g. ~/Documents"]],

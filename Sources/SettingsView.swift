@@ -24,6 +24,8 @@ struct CLUSettingsView: View {
     @State private var showMemoryManager: Bool = false
     @State private var showWritingStyle: Bool = false
     @AppStorage(HotKeyAction.key) private var hotkeyAction = HotKeyAction.quickAsk
+    @AppStorage(AtRestCrypto.enabledKey) private var encryptChats = false
+    @State private var saveProblem: String? = nil
 
     private let totalRAMGB = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824
     private let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
@@ -404,6 +406,36 @@ struct CLUSettingsView: View {
                         }
                     }
 
+                    // ── Privacy ───────────────────────────────────────
+                    settingSection("PRIVACY") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(alignment: .top, spacing: 12) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Encrypt chat history")
+                                        .font(.callout.weight(.medium)).foregroundColor(.cluInk)
+                                    Text("Saved chats are encrypted with AES-256. The key stays in your Keychain on this Mac. If you delete that key, encrypted chats can\u{2019}t be opened.")
+                                        .font(.subheadline).foregroundColor(Color.cluInk.opacity(0.55))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 8)
+                                Toggle("Encrypt chat history", isOn: $encryptChats)
+                                    .toggleStyle(.switch).labelsHidden().controlSize(.small)
+                                    .onChange(of: encryptChats) { _, _ in
+                                        vm.rewriteHistory()
+                                        saveProblem = SessionStore.saveProblem
+                                    }
+                            }
+                            if let saveProblem {
+                                Label(saveProblem, systemImage: "exclamationmark.triangle")
+                                    .font(.subheadline).foregroundColor(.cluInk)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Text("Chats, memory and settings are stored only on this Mac and readable only by your user account. Nothing is sent anywhere except web searches and pages you ask for.")
+                                .font(.subheadline).foregroundColor(Color.cluInk.opacity(0.55))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+
                     // ── Danger zone ───────────────────────────────────
                     settingSection("DANGER ZONE") {
                         HStack {
@@ -504,6 +536,7 @@ struct CLUSettingsView: View {
         // Memory file entry count (same parser the chat uses)
         memExists  = MemoryStore.exists
         memEntries = MemoryStore.entryCount()
+        saveProblem = SessionStore.saveProblem
     }
 
     private func saveSearchKey() {
