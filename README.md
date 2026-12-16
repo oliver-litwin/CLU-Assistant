@@ -105,17 +105,17 @@ No account. No cloud. No subscription.
 An assistant that runs code needs limits you can see and trust. CLU doesn't judge a command by how it looks. It works out what the command can **touch**, asks you for exactly that, and has macOS enforce it.
 
 ```mermaid
-flowchart LR
-    A["Model writes<br/>a code block"] --> B["CLU works out what it needs:<br/>folders · websites · apps"]
-    B --> P["Protected place?<br/>keys, mail, messages"]
+flowchart TD
+    A["Model writes code"] --> B["CLU works out<br>what it can touch"]
+    B --> P{"Protected<br>place?"}
     P -- "yes" --> X["Not run"]
-    P -- "no" --> C{"Already allowed<br/>in this chat?"}
-    C -- "no" --> D["Approval sheet<br/>plain-language scope,<br/>command underneath"]
-    C -- "yes" --> E["Runs in the macOS sandbox<br/>limited to what you allowed"]
+    P -- "no" --> C{"Allowed in<br>this chat?"}
+    C -- "no" --> D["Approval sheet"]
+    C -- "yes" --> E["macOS sandbox"]
     D -- "Allow" --> E
     D -- "Deny" --> X
-    E --> R["Result card in the chat"]
-    E -. reaches further .-> D
+    E --> R["Result card"]
+    E -. "needs more" .-> D
 ```
 
 - **You see the scope, not just the command.** The approval sheet says "Read files in ~/Projects/site" or "Connect to api.github.com" first, with the exact command underneath.

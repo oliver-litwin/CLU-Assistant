@@ -98,7 +98,11 @@ enum Capability: Codable, Hashable, Sendable {
             if host.hasPrefix("*.") { return "Connect to any address ending in \(host.dropFirst(1))" }
             return "Connect to \(host)"
         case .shell(let dir):
-            return "Run commands in \(Self.place(dir, workspace: workspace))"
+            let folder = Self.place(dir, workspace: workspace)
+            // A working-folder grant also lets commands change files there; say so.
+            return folder == "a temporary workspace"
+                ? "Run commands in a temporary workspace"
+                : "Run commands and change files in \(folder)"
         case .appleScript(let app):
             if app.bundleID == AppTarget.systemEvents.bundleID {
                 return "Control System Events, which can type and click in any app"

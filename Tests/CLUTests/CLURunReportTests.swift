@@ -96,6 +96,8 @@ final class CapabilityLogFormTests: XCTestCase {
             XCTAssertEqual(Capability(logDescription: capability.logDescription), capability)
         }
         XCTAssertNil(Capability(logDescription: "nonsense"))
+        XCTAssertEqual(Capability.shell(workingDirectory: home + "/Pictures/Trip").plainDescription(),
+                       "Run commands and change files in ~/Pictures/Trip")
         XCTAssertEqual(Capability(logDescription: "applescript:com.apple.systemevents")?.plainDescription(),
                        "Control System Events, which can type and click in any app")
     }

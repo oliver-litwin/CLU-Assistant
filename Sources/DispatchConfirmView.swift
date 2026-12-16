@@ -102,7 +102,7 @@ struct DispatchConfirmView: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(12)
                             }
-                            .frame(maxHeight: 160)
+                            .frame(maxHeight: 150)
                             .background(
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                                     .fill(Color.cluPaper.opacity(0.55))
@@ -125,21 +125,21 @@ struct DispatchConfirmView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: 8).fill(Color.cluInk.opacity(0.08)))
                         }
-
-                        if canRemember(cmd) {
-                            Toggle("Remember for 30 days", isOn: $remember)
-                                .toggleStyle(.checkbox)
-                                .font(.subheadline)
-                                .foregroundColor(.cluInk.opacity(0.8))
-                                .help("Saved grants are listed in Settings \u{203A} Permissions, where you can revoke them.")
-                        }
                     }
-                    .padding(.horizontal, 20).padding(.top, 16)
+                    .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 4)
                 }
                 .frame(maxHeight: 420)
 
                 // Actions ----------------------------------------------------
                 HStack(spacing: 12) {
+                    // Next to the buttons, so it never scrolls out of sight.
+                    if canRemember(cmd) {
+                        Toggle("Remember for 30 days", isOn: $remember)
+                            .toggleStyle(.checkbox)
+                            .font(.subheadline)
+                            .foregroundColor(.cluInk.opacity(0.8))
+                            .help("Saved grants are listed in Settings \u{203A} Permissions, where you can revoke them.")
+                    }
                     Spacer()
                     Button { dispatch.deny() } label: {
                         Text("Deny")
