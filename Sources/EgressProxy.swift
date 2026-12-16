@@ -99,8 +99,8 @@ final class EgressProxy: @unchecked Sendable {
         connections[ObjectIdentifier(connection)] = connection
     }
 
-    private func close(_ connections: NWConnection...) {
-        for connection in connections {
+    private func close(_ targets: NWConnection...) {
+        for connection in targets {
             connection.cancel()
             connections.removeValue(forKey: ObjectIdentifier(connection))
         }
