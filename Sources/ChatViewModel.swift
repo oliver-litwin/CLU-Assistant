@@ -266,12 +266,6 @@ final class ChatViewModel: ObservableObject {
             - When given web search results, synthesize them accurately without padding
             - Proactively flag issues or follow-ups they might have missed
 
-            Code execution: You can run code on their Mac by writing it in a code block. They click the ▶ Run button and the output is sent back to you. Use this to actually do things, not just explain them.
-            - **bash**: shell commands, file operations, system info, open apps, curl requests
-            - **python**: data processing, scripts, file parsing, calculations
-            - **applescript**: control macOS apps (Finder, Safari, Mail, Calendar, etc.)
-            When you need information to answer (disk space, running processes, contents of a folder, etc.), write a bash block and say "run this to check". When a task requires multiple steps, break it into sequential code blocks.
-
             Format rules:
             - Use markdown: **bold**, `inline code`, code fences with language tags
             - Keep responses concise: don't pad with summaries or redundant explanations
@@ -280,6 +274,10 @@ final class ChatViewModel: ObservableObject {
             - Push back if they're wrong. They want real answers, not validation
             """
         }
+
+        // How running code works applies whatever the persona: it's CLU's
+        // mechanics and honesty, not personality.
+        base += "\n\n" + Self.runRules
 
         // Memory is injected per-send after keyword matching — not here.
 
@@ -294,6 +292,19 @@ final class ChatViewModel: ObservableObject {
 
         return base
     }
+
+    /// The rules for code blocks, sent with every system prompt.
+    nonisolated static let runRules = """
+    Running code: you can do things on this Mac by writing a code block in bash, python, javascript or applescript. It runs only when they press ▶ Run (or auto-run is on), and always inside a sandbox.
+    - Before it runs, they approve exactly what it needs: the folders it reads or changes, the websites it connects to, the apps it controls. Write real paths, hostnames and app names directly in the code, never assembled from pieces, so what they approve is accurate.
+    - Off-limits whatever they approve: SSH keys and other credentials, keychains, mail, messages, browser data, CLU's own files, opening apps with `open`, and ssh, scp or nc. Don't suggest those; offer another way.
+    - Commands start in a temporary folder with a clean environment, without API keys or settings from their shell profile.
+    - Never state what a block printed, returned or changed until you have been shown its result. After writing a block, stop: don't predict its output and don't describe it as done.
+    - Results come back as a message starting with ✅ (it ran) or ⚠️ (it failed or didn't start). Work only from that text.
+    - A message starting with ⛔️ means nothing ran. Say so plainly, never invent a result, and offer another way within what's allowed if there is one.
+    - When you wrote several blocks, only the ones with a result message have run.
+    - When you need information (disk space, folder contents, running processes), write a bash block and say "run this to check". For tasks with several steps, give one block per step and wait for each result.
+    """
 
     // MARK: - Send
 
@@ -555,29 +566,44 @@ final class ChatViewModel: ObservableObject {
                              rationale: String,
                              untrusted: Bool = false) async {
         guard let action = DispatchManager.action(forLanguage: language, code: code) else { return }
+        let session = currentSessionId
         let result = await dispatch.propose(action, rationale: rationale, autoApproveUpTo: autoApproveUpTo,
-                                            task: currentSessionId, untrusted: untrusted)
-        if !result.blockedReasons.isEmpty {
-            send(text: "⛔️ Not run. " + result.blockedReasons.joined(separator: " "), origin: .internalFollowUp)
+                                            task: session, untrusted: untrusted)
+        let report = RunReport.from(result, language: language)
+
+        // Switched chats while it ran: file the report with the chat it
+        // belongs to instead of dropping it into the one on screen.
+        guard session == currentSessionId else {
+            fileReport(report.text, inSession: session)
             return
         }
-        guard result.approved else { return }   // denied — recorded in the action log
 
-        // Don't drop the output if a reply is still streaming.
+        // Don't drop the report if a reply is still streaming.
         while isStreaming {
             try? await Task.sleep(nanoseconds: 200_000_000)
         }
 
-        let report: String
-        if let exitCode = result.exitCode {
-            let icon = (exitCode == 0 && result.error == nil) ? "✅" : "⚠️"
-            var body = String(result.output.prefix(3000))
-            if let error = result.error, error.hasPrefix("Timed out") { body += "\n\(error)" }
-            report = "\(icon) **\(language) output** (exit \(exitCode)):\n```\n\(body)\n```"
+        if report.status == .declined {
+            // The person said no: record it in the chat so the model knows on
+            // the next turn, but don't make it reply to a decision.
+            postNote(report.text)
         } else {
-            report = "⚠️ Failed to run code: \(result.error ?? "unknown error")"
+            send(text: report.text, origin: .internalFollowUp)
         }
-        send(text: report, origin: .internalFollowUp)
+    }
+
+    /// Adds a CLU-written message to the chat without asking the model to reply.
+    private func postNote(_ text: String) {
+        messages.append(ChatMessage(role: .user, content: text))
+        saveCurrentSession()
+    }
+
+    /// Appends a report to a saved chat that isn't on screen.
+    private func fileReport(_ text: String, inSession id: String) {
+        guard let idx = sessions.firstIndex(where: { $0.id == id }) else { return }
+        sessions[idx].messages += SessionStore.serialize([ChatMessage(role: .user, content: text)])
+        sessions[idx].date = Date().timeIntervalSince1970
+        persistSessions()
     }
 
     // MARK: - Auto-title
@@ -1190,6 +1216,9 @@ final class ChatViewModel: ObservableObject {
         guard !finished.isEmpty else { return }
 
         let content = finished.map { msg -> String in
+            if msg.role == .user, RunReport.parse(msg.content) != nil {
+                return "## Run result\n\n" + msg.content
+            }
             let header = msg.role == .user ? "## You" : "## CLU"
             return header + "\n\n" + msg.content
         }.joined(separator: "\n\n---\n\n")
@@ -1209,7 +1238,9 @@ final class ChatViewModel: ObservableObject {
 
         var body = ""
         for msg in finished {
-            if msg.role == .user {
+            if msg.role == .user, RunReport.parse(msg.content) != nil {
+                body += "<div class='assistant'>\(HTMLExport.markdownToHTML(msg.content))</div>\n"
+            } else if msg.role == .user {
                 body += "<div class='user'>\(HTMLExport.escape(msg.content))</div>\n"
             } else {
                 body += "<div class='assistant'>\(HTMLExport.markdownToHTML(msg.content))</div><hr>\n"

@@ -65,6 +65,18 @@ enum DispatchAction: Equatable {
         }
     }
 
+    /// How the running indicator names it: "Running a shell command…".
+    var runningPhrase: String {
+        switch self {
+        case .shell:       return "a shell command"
+        case .python:      return "a Python script"
+        case .javascript:  return "JavaScript"
+        case .appleScript: return "an AppleScript"
+        case .typeText:    return "keystrokes"
+        case .click:       return "a click"
+        }
+    }
+
     /// The exact payload shown to the user before they approve. No hidden args.
     var payload: String {
         switch self {
@@ -90,6 +102,13 @@ enum RiskLevel: Int, Comparable {
 }
 
 /// The outcome handed back to the caller of `propose`.
+struct RunningAction: Equatable {
+    /// e.g. "a shell command"
+    let phrase: String
+    let sandboxed: Bool
+    let started: Date
+}
+
 struct DispatchResult {
     let approved: Bool
     let output: String
@@ -100,6 +119,8 @@ struct DispatchResult {
     /// Hosts and paths the action reached for beyond its grant.
     var deniedHosts: [String] = []
     var deniedPaths: [String] = []
+    /// Wall-clock time of the run, when it ran.
+    var duration: TimeInterval? = nil
 
     var succeeded: Bool { approved && error == nil && exitCode == 0 }
 }
@@ -171,6 +192,8 @@ final class DispatchManager: ObservableObject {
 
     /// True while a command is actually running.
     @Published private(set) var isExecuting = false
+    /// What's running right now, for the indicator above the input bar.
+    @Published private(set) var running: RunningAction?
     /// Rolling in-memory transcript for an "activity" panel.
     @Published private(set) var activity: [String] = []
 
@@ -261,11 +284,17 @@ final class DispatchManager: ObservableObject {
         isExecuting = true
         defer { isExecuting = false }
         while true {
-            let result = await execute(action, capabilities: capabilities, workspace: workspace)
+            let started = Date()
+            running = RunningAction(phrase: action.runningPhrase,
+                                    sandboxed: SandboxRunner.command(for: action) != nil, started: started)
+            var result = await execute(action, capabilities: capabilities, workspace: workspace)
+            running = nil
+            result.duration = Date().timeIntervalSince(started)
             log.append(event: "execution", task: task, action: action.kind,
                        scope: capabilities.sorted { $0.sortKey < $1.sortKey }.map(\.logDescription),
                        outcome: result.exitCode.map { "exit \($0)" } ?? "not run",
-                       detail: [result.error, result.deniedHosts.isEmpty ? nil : "blocked hosts: \(result.deniedHosts.joined(separator: ", "))",
+                       detail: ["took " + RunReport.format(result.duration ?? 0),
+                                result.error, result.deniedHosts.isEmpty ? nil : "blocked hosts: \(result.deniedHosts.joined(separator: ", "))",
                                 result.deniedPaths.isEmpty ? nil : "blocked paths: \(result.deniedPaths.joined(separator: ", "))"]
                            .compactMap { $0 }.joined(separator: "; "))
             audit("RESULT exit=\(result.exitCode.map(String.init) ?? "n/a") \(result.error ?? "")")

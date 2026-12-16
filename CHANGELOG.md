@@ -32,11 +32,24 @@ The approval gate no longer decides from what a command looks like. It decides f
   - AppleScript targeting apps that weren't granted;
   - subprocesses and nested sandboxes trying to exceed the parent's grant;
   - log tampering.
+- **Run results as cards.** Output, failures and "not run" notices show as a compact card with the exit status, how long it took and the output in a monospaced block, folded after 14 lines. Saved chats from earlier versions show their results the same way.
+- **Running indicator.** A line above the input bar while a command runs, with the elapsed time and, after a few seconds, a reminder to answer any macOS folder-access prompt.
+- **Action log viewer.** **Settings > Permissions > Action log > View** lists the log in plain language, newest first, with filters for runs, permissions and refusals, and a search.
+- Run times are recorded in the action log and shown on each result.
+
+### Fixed
+
+- The model no longer describes output from code that hasn't run. Its instructions now explain the sandbox and approvals, say that only a ✅ or ⚠️ result message means something ran, and apply to every persona. "Not run" notices say plainly that nothing ran.
+- Declining a block on the approval sheet leaves a "Not run" note in the chat, so the next reply knows, without making the model answer it.
+- A result now goes to the chat that started the run, even if you switched chats while it was running.
+- The build script keeps build products in `~/Library/Caches/CLU-build` instead of next to the sources, so an iCloud-synced Desktop no longer uploads hundreds of MB of compiler output. The old in-folder `.build` is removed once.
+- Settings shows CLU's temporary workspaces as "a temporary workspace" instead of a long path, and the action log status updates while Settings is open.
 
 ### Security
 
 - Commands run with a clean environment, so the app's own environment variables are no longer passed to them. Shells start without startup files.
 - `open` and SSH-based tools are refused, because they can't be limited to granted scopes.
+- The model's file tools refuse the same protected places as the sandbox, including CLU's action log and shell startup files.
 
 ## 2.2 (December 2026)
 

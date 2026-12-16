@@ -121,13 +121,14 @@ Other scripts in the project folder:
 | `package-release.command` | Builds a shareable zip in `dist/` without installing it or embedding any private config |
 | `demo-mode.command` | Relaunches CLU with sample chats and sample memory, for screenshots. Your real data is untouched |
 
-The build script builds with Xcode's toolchain, packages `CLU.app`, signs it ad hoc, installs it to `/Applications` and relaunches it. If the build fails your installed copy is left untouched and the log is in `.build/clu_build_output.txt`.
+The build script builds with Xcode's toolchain, packages `CLU.app`, signs it ad hoc, installs it to `/Applications` and relaunches it. If the build fails your installed copy is left untouched and the log is in `~/Library/Caches/CLU-build/clu_build_output.txt`. Build products live in that cache folder, not next to the sources, so an iCloud-synced Desktop or Documents folder doesn't upload them.
 
 Environment variables:
 
 | Variable | Purpose |
 | --- | --- |
-| `CLU_LOG_DIR` | Where the build log is written (default `.build/`) |
+| `CLU_LOG_DIR` | Where the build log is written (default: the build cache) |
+| `CLU_SCRATCH_PATH` | Where build products go (default `~/Library/Caches/CLU-build`) |
 | `CLU_GOOGLE_CONFIG` | Path to a Google OAuth config file (default `Config/google-oauth.env`) |
 
 To work in Xcode instead, open `Package.swift`, select the **CLU** scheme and press ⌘R (notifications are disabled without a bundle identifier).

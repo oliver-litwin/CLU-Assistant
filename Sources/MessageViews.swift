@@ -12,14 +12,24 @@ struct MessageRow: View {
     var isLast: Bool = false
     @State private var hovered = false
 
+    /// Set when this message is CLU's report on a code block, shown as a card.
+    private var report: RunReport? {
+        message.role == .user ? RunReport.parse(message.content) : nil
+    }
+
     private var isSearchMatch: Bool {
         !vm.inlineSearchQuery.isEmpty &&
         message.content.localizedCaseInsensitiveContains(vm.inlineSearchQuery)
     }
 
     var body: some View {
-        VStack(alignment: message.role == .user ? .trailing : .leading, spacing: 4) {
-            if message.role == .user {
+        VStack(alignment: message.role == .user && report == nil ? .trailing : .leading, spacing: 4) {
+            if let report {
+                // Lines up with the reply text, after CLU's logo (38 + 14).
+                RunReportCard(report: report)
+                    .padding(.leading, 52)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else if message.role == .user {
                 HStack(alignment: .top, spacing: 0) {
                     Spacer(minLength: 80)
                     userBubble
@@ -30,7 +40,7 @@ struct MessageRow: View {
 
             if hovered {
                 actionRow
-                    .padding(.leading, message.role == .assistant ? 40 : 0)
+                    .padding(.leading, message.role == .assistant ? 40 : (report != nil ? 52 : 0))
                     .transition(.opacity)
                     .animation(.easeInOut(duration: 0.12), value: hovered)
             }
@@ -109,13 +119,15 @@ struct MessageRow: View {
                     .padding(.trailing, 4)
 
                 Spacer(minLength: 0)
-                MessageActionButton(icon: "arrow.branch", label: "Branch from here") {
-                    vm.branchFrom(message: message)
+                if report == nil {
+                    MessageActionButton(icon: "arrow.branch", label: "Branch from here") {
+                        vm.branchFrom(message: message)
+                    }
+                    MessageActionButton(icon: "pencil", label: "Edit") {
+                        vm.editMessage(message)
+                    }
+                    CopyActionButton(text: message.content)
                 }
-                MessageActionButton(icon: "pencil", label: "Edit") {
-                    vm.editMessage(message)
-                }
-                CopyActionButton(text: message.content)
             } else {
                 if !message.content.isEmpty && !message.isStreaming {
                     // Gemini-style order: 👍 👎 copy | bookmark speak branch regen | memory

@@ -374,7 +374,7 @@ struct CLUSettingsView: View {
                     // ── Personas ──────────────────────────────────────
                     settingSection("PERSONAS") {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Each persona overrides the system prompt entirely.")
+                            Text("Each persona replaces CLU\u{2019}s personality prompt. The rules for running code always apply.")
                                 .font(.subheadline).foregroundColor(Color.cluInk.opacity(0.55))
                             ForEach(vm.personas.indices, id: \.self) { i in
                                 VStack(alignment: .leading, spacing: 6) {

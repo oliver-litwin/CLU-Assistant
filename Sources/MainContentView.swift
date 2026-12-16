@@ -104,6 +104,11 @@ struct MainContentView: View {
                                 .animation(.linear(duration: 0.3), value: ctxFraction)
                             }
 
+                            RunningIndicator(dispatch: vm.dispatch)
+                                .frame(maxWidth: maxContentWidth)
+                                .padding(.horizontal, 16)
+                                .padding(.bottom, vm.dispatch.running == nil ? 0 : 8)
+
                             HStack {
                                 Spacer(minLength: 0)
                                 inputBar.frame(maxWidth: maxContentWidth)

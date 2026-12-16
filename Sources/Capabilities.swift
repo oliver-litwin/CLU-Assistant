@@ -109,6 +109,26 @@ enum Capability: Codable, Hashable, Sendable {
     }
 
     /// Short machine-readable form for the action log.
+    /// Reads a capability back from its log form ("fs:r:/path", "net:host"…).
+    init?(logDescription s: String) {
+        if s.hasPrefix("fs:rw:") {
+            self = .filesystem(path: String(s.dropFirst(6)), access: .readWrite)
+        } else if s.hasPrefix("fs:r:") {
+            self = .filesystem(path: String(s.dropFirst(5)), access: .read)
+        } else if s.hasPrefix("net:") {
+            self = .network(host: String(s.dropFirst(4)))
+        } else if s.hasPrefix("shell:") {
+            self = .shell(workingDirectory: String(s.dropFirst(6)))
+        } else if s.hasPrefix("applescript:") {
+            let id = String(s.dropFirst(12))
+            self = id.hasPrefix("?")
+                ? .appleScript(app: AppTarget(name: String(id.dropFirst()), bundleID: nil))
+                : .appleScript(app: AppTarget(name: AppResolver.name(forBundleID: id), bundleID: id))
+        } else {
+            return nil
+        }
+    }
+
     var logDescription: String {
         switch self {
         case .filesystem(let p, let a): return "fs:\(a == .read ? "r" : "rw"):\(p)"
@@ -348,6 +368,29 @@ enum AppResolver {
         "system settings": "com.apple.systempreferences", "textedit": "com.apple.TextEdit",
         "preview": "com.apple.Preview", "photos": "com.apple.Photos", "contacts": "com.apple.AddressBook"
     ]
+
+    private static let displayNames: [String: String] = [
+        "com.apple.finder": "Finder", "com.apple.systemevents": "System Events", "com.apple.Safari": "Safari",
+        "com.apple.mail": "Mail", "com.apple.Music": "Music", "com.apple.Notes": "Notes",
+        "com.apple.iCal": "Calendar", "com.apple.reminders": "Reminders", "com.apple.MobileSMS": "Messages",
+        "com.apple.Terminal": "Terminal", "com.apple.systempreferences": "System Settings",
+        "com.apple.TextEdit": "TextEdit", "com.apple.Preview": "Preview", "com.apple.Photos": "Photos",
+        "com.apple.AddressBook": "Contacts"
+    ]
+
+    /// A readable name for a bundle ID, e.g. "Finder" for com.apple.finder.
+    static func name(forBundleID id: String) -> String {
+        if let name = displayNames[id] { return name }
+        let home = CapabilityPath.home
+        for folder in searchFolders + [home + "/Applications"] {
+            guard let items = try? FileManager.default.contentsOfDirectory(atPath: folder) else { continue }
+            for item in items where item.hasSuffix(".app") {
+                let url = URL(fileURLWithPath: folder).appendingPathComponent(item)
+                if Bundle(url: url)?.bundleIdentifier == id { return String(item.dropLast(4)) }
+            }
+        }
+        return id
+    }
 
     /// Resolves the name used in a script ("Finder", or an `application id`)
     /// to an app on this Mac.

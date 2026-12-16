@@ -14,7 +14,22 @@ export PATH="$DEVELOPER_DIR/usr/bin:$PATH"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 ASSETS="$ROOT/Sources/Assets"
-LOG_DIR="${CLU_LOG_DIR:-$ROOT/.build}"
+
+# Build products live outside the source folder. Sources often sit in an
+# iCloud-synced Desktop or Documents folder, and a few hundred MB of compiler
+# output shouldn't upload. Override with CLU_SCRATCH_PATH.
+SCRATCH="${CLU_SCRATCH_PATH:-$HOME/Library/Caches/CLU-build}"
+mkdir -p "$SCRATCH"
+SWIFT_OPTS=(--scratch-path "$SCRATCH")
+
+# Builds before this kept their products in .build next to the sources.
+# It is only compiler output, so remove it once.
+if [ "$SCRATCH" != "$ROOT/.build" ] && [ -d "$ROOT/.build" ]; then
+  echo "▸ Removing the old build folder next to the sources ($(du -sh "$ROOT/.build" 2>/dev/null | cut -f1))..."
+  rm -rf "$ROOT/.build"
+fi
+
+LOG_DIR="${CLU_LOG_DIR:-$SCRATCH}"
 mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/clu_build_output.txt"
 VERSION="2.2"
@@ -23,10 +38,10 @@ VERSION="2.2"
 PACKAGE_ONLY="${CLU_PACKAGE_ONLY:-0}"
 
 echo "▸ Cleaning stale build cache..."
-swift package clean 2>/dev/null || true
+swift package "${SWIFT_OPTS[@]}" clean 2>/dev/null || true
 
 echo "▸ Compiling Swift (debug)..."
-swift build 2>&1 | tee "$LOG_FILE"
+swift build "${SWIFT_OPTS[@]}" 2>&1 | tee "$LOG_FILE"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
   echo ""
   echo "❌ Debug build failed. Full log: $LOG_FILE"
@@ -37,16 +52,16 @@ fi
 
 echo ""
 echo "▸ Trying release build..."
-swift build -c release 2>&1 || {
+swift build "${SWIFT_OPTS[@]}" -c release 2>&1 || {
   echo "⚠️  Release build crashed (compiler issue with SwiftUI) — using debug binary instead"
 }
 
 # Prefer release if it exists, fall back to debug
-if [ -f "$(swift build -c release --show-bin-path 2>/dev/null)/CLU" ]; then
-  BIN_PATH=$(swift build -c release --show-bin-path 2>/dev/null)/CLU
+if [ -f "$(swift build "${SWIFT_OPTS[@]}" -c release --show-bin-path 2>/dev/null)/CLU" ]; then
+  BIN_PATH=$(swift build "${SWIFT_OPTS[@]}" -c release --show-bin-path 2>/dev/null)/CLU
   echo "▸ Using release binary."
 else
-  BIN_PATH=$(swift build --show-bin-path 2>/dev/null)/CLU
+  BIN_PATH=$(swift build "${SWIFT_OPTS[@]}" --show-bin-path 2>/dev/null)/CLU
   echo "▸ Using debug binary."
 fi
 

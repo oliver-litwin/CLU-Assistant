@@ -13,6 +13,7 @@ struct PermissionsSettingsView: View {
     @ObservedObject var grants: GrantStore
     @State private var verification: ActionLog.Verification?
     @State private var confirmRevokeAll = false
+    @State private var showingLog = false
 
     private var sortedGrants: [Grant] {
         grants.grants.sorted {
@@ -68,16 +69,15 @@ struct PermissionsSettingsView: View {
                 Button("Verify") { verification = ActionLog.shared.verify() }
                     .buttonStyle(CLUSecondaryButtonStyle())
                     .help("Check that no entry has been changed, removed or reordered")
-                Button("Show") {
-                    NSWorkspace.shared.activateFileViewerSelecting([ActionLog.shared.url])
-                }
-                .font(.callout.weight(.medium)).foregroundColor(.cluMuted).buttonStyle(.plain)
-                .help("Show actions.log in Finder")
+                Button("View") { showingLog = true }
+                    .font(.callout.weight(.medium)).foregroundColor(.cluMuted).buttonStyle(.plain)
+                    .help("Read the log in plain language")
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 9).fill(Color.cluInk.opacity(0.04))
                 .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.cluInk.opacity(0.09))))
         }
+        .sheet(isPresented: $showingLog) { ActionLogView() }
         .onAppear {
             grants.expire()
             verification = ActionLog.shared.verify()

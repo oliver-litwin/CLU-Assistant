@@ -127,6 +127,11 @@ enum LocalTools {
         if blockedPrefixes.contains(where: { relative == $0 || relative.hasPrefix($0 + "/") }) {
             return .refused("That folder holds private app data (keys, mail, messages or browser data), so it can't be read.")
         }
+        // The same places the command sandbox keeps closed (CLU's own logs,
+        // shell profiles that often hold API keys, and so on).
+        if CapabilityPath.protectionReason(for: .filesystem(path: url.path, access: .read)) != nil {
+            return .refused("That place is protected, so CLU's tools can't read it.")
+        }
         if !relative.isEmpty && DocumentLibrary.isSensitive(relative) {
             return .refused("That file looks like it holds keys or passwords, so it can't be read.")
         }
