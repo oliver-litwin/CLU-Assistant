@@ -142,7 +142,7 @@
       <div class="card"><span class="k">TOOLS</span><h3>Looks things up itself</h3><p>It can open folders, read documents and search with Spotlight on its own. Read-only, and never your keys, passwords, mail or messages.</p></div>
       <div class="card"><span class="k">MEMORY</span><h3>Remembers what matters</h3><p>Save anything to memory and CLU brings it up when it's relevant, matched by meaning. Browse and edit it all in Settings.</p></div>
       <div class="card"><span class="k">STYLE</span><h3>Writes like you</h3><p>Paste a few emails or messages. CLU learns your tone and drafts things you'll send as yourself in your own voice.</p></div>
-      <div class="card"><span class="k">RUN</span><h3>Does real work, with your say-so</h3><p>It can run shell, Python and AppleScript it writes. Risky actions always ask first, and every action is logged.</p></div>
+      <div class="card"><span class="k">RUN</span><h3>Does real work, inside limits you set</h3><p>It runs the shell, Python and AppleScript it writes in the macOS sandbox. You approve exactly which folders, websites and apps each action can touch, and every step is logged.</p></div>
     </div>
   </section>
 
@@ -153,9 +153,9 @@
         <p class="sub">No account. No cloud. No subscription. The model runs on your Mac through Ollama.</p>
         <ul class="checks">
           <li><strong>Stays on your Mac</strong><span>Chats, memory and style notes are stored in files only your user account can read. Turn on AES-256 encryption with one switch.</span></li>
-          <li><strong>One gate for every action</strong><span>Code only runs through a single approval gate. High-risk commands always ask, whatever the settings.</span></li>
+          <li><strong>Permission by capability</strong><span>Every action declares the folders, websites and apps it needs, in plain language. macOS holds it to what you allowed, including anything it starts. Keys, mail and messages stay out of reach whatever you allow.</span></li>
           <li><strong>Built for prompt injection</strong><span>Web pages, documents and selected text are fenced off as untrusted. Hidden text is stripped, and nothing they say can run code on its own.</span></li>
-          <li><strong>Tested and scanned</strong><span>Every change runs 74 automated tests, including attack cases, and CodeQL code scanning. <a href="https://github.com/oliver-litwin/CLU-Assistant/blob/main/docs/SECURITY_DESIGN.md">Read the threat model.</a></span></li>
+          <li><strong>Tested and scanned</strong><span>Every change runs over 130 automated tests, including real sandbox escape attempts, and CodeQL code scanning. <a href="https://github.com/oliver-litwin/CLU-Assistant/blob/main/docs/SECURITY_DESIGN.md">Read the threat model.</a></span></li>
         </ul>
       </div>
       <img src="screenshots/settings-light.png" alt="The CLU Settings window" width="1009" height="1412" loading="lazy">

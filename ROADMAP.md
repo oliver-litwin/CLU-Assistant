@@ -19,9 +19,12 @@ What's planned for CLU, roughly in order. Ideas and pull requests are welcome; o
 - **Conversation search by meaning** across all chats, using the same local embeddings as Smart recall.
 - **iPhone companion** that talks to CLU on your Mac over your own network, with pairing and end-to-end encryption, never through a server.
 
-## Done since 2.2
+## Done in 2.3
 
-- **Capability-based approval gate.** Actions declare the folders, hosts, working folder and apps they need. You grant them per chat for 30 minutes, or remember them for 30 days. The macOS sandbox enforces them on every process and child process, with a host-filtering proxy for the network. A hash-chained action log records every step.
+- **Capability-based approval gate.** Actions declare the folders, hosts, working folder and apps they need. You grant them per chat for 30 minutes, or remember them for 30 days. The macOS sandbox enforces them on every process and child process, with a host-filtering proxy for the network.
+- **Hash-chained action log** with a plain-language viewer in Settings.
+- **Run results as cards**, a running indicator, and model instructions that rule out describing output from code that hasn't run.
+- File tools refuse the same protected places as the sandbox.
 
 ## Done in 2.2
 

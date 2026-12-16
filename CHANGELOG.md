@@ -2,7 +2,9 @@
 
 All notable changes to CLU are listed here.
 
-## Unreleased
+## 2.3 (December 2026)
+
+CLU now asks for exactly what each action can touch, and macOS holds it to that.
 
 ### Changed: a capability-based approval gate
 

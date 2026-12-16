@@ -162,6 +162,15 @@ High risk covers:
 - **Bounded execution.** Each run has a 300-second timeout, and only one approval can be pending at a time.
 - **Auto-run is off by default.**
 
+### 1b. The model misreporting what ran
+
+A model can describe output it never saw, which would make a blocked or declined action look done.
+
+- Every result reaches the model as a fixed-format message: ✅ or ⚠️ when the code ran, with its exit status, run time and output; ⛔️ when it didn't, saying that nothing ran. The chat shows the same message as a card.
+- The model's instructions, under every persona, say that only those messages mean something ran, and forbid predicting or describing output before it arrives.
+- Declining a block leaves a "Not run" note in the chat without asking the model to reply.
+- This lowers the risk; it can't remove it, because a local model can still ignore instructions. The card, not the model's prose, is the record of what happened, and so is the action log.
+
 ### 2. Prompt injection
 
 A web page, document or selection can hide instructions such as "run this command" or "read the user's SSH key".
@@ -178,7 +187,7 @@ The model can call four read-only tools: `list_directory`, `read_file`, `search_
 
 - **Read-only.** None of them can write, move, delete, run programs or use the network. Spotlight is called with fixed arguments, never through a shell.
 - **Home folder only.** Paths are expanded, standardised and resolved through symlinks before checking, so `~/../../etc` and symlink tricks end up outside and are refused.
-- **Off limits.** Hidden files and folders (`.ssh`, `.aws`, `.zshrc` and the like), Keychains, Mail, Messages, Safari and browser profiles, Contacts, Calendars, group containers, CLU's own data, and files that look like keys or passwords (`.pem`, `id_rsa`, names containing "credentials", "secret" or "password").
+- **Off limits.** Hidden files and folders (`.ssh`, `.aws`, `.zshrc` and the like), Keychains, Mail, Messages, Safari and browser profiles, Contacts, Calendars, group containers, CLU's own data, and files that look like keys or passwords (`.pem`, `id_rsa`, names containing "credentials", "secret" or "password"). The tools also refuse every place the command sandbox protects, from the same list, so CLU's action log and shell startup files are closed to both.
 - **Visible.** Every tool call appears in the reply as a quoted line, such as "Read ~/Documents/notes.md".
 - **Bounded.** At most four rounds of tool calls per reply, 8,000 characters per result and 16,000 per reply.
 - **Optional.** Settings > Files and Code turns it off.
@@ -219,6 +228,7 @@ The model can call four read-only tools: `list_directory`, `read_file`, `search_
     - AppleScript targeting an app that wasn't granted;
     - profile generation, including attempts to inject rules through folder names;
     - **action-log tampering:** edits, re-hashed edits, deletions, reordering, truncation and a deleted file are all detected.
+  - `CLURunReportTests.swift`: result messages round-trip for every outcome, older formats still read, not-run wording, the model's run rules, capability log forms, and the file tools refusing protected places.
   - `CLUDocumentTests.swift`: the file-tool path policy and folder indexing.
 - **CodeQL** scans the Swift code on every change to `main`, on pull requests and weekly.
 

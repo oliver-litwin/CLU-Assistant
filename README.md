@@ -1,39 +1,80 @@
 <p align="center">
-  <img src="docs/assets/logo.png" alt="CLU logo" width="200">
+  <img src="docs/assets/logo.png" alt="CLU logo" width="180">
 </p>
 
 <h1 align="center">CLU</h1>
 
 <p align="center">
   <strong>Codified Likeness Utility</strong><br>
-  A private AI assistant for the Mac.<br>
+  A private AI assistant for the Mac that does real work, inside limits you set.<br>
   Local models. Your memory. Your machine.
 </p>
 
 <p align="center">
+  <a href="https://github.com/oliver-litwin/CLU-Assistant/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/oliver-litwin/CLU-Assistant?style=flat-square&label=release&color=000000"></a>
+  <a href="https://github.com/oliver-litwin/CLU-Assistant/actions/workflows/build.yml"><img alt="Build and test" src="https://img.shields.io/github/actions/workflow/status/oliver-litwin/CLU-Assistant/build.yml?branch=main&style=flat-square&label=build&color=000000"></a>
   <img alt="macOS 26 or later" src="https://img.shields.io/badge/macOS-26%2B-000000?style=flat-square&logo=apple&logoColor=white">
   <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-M1%2B-000000?style=flat-square">
-  <img alt="Swift" src="https://img.shields.io/badge/Swift-SwiftUI-000000?style=flat-square&logo=swift&logoColor=white">
+  <img alt="Swift 6 and SwiftUI" src="https://img.shields.io/badge/Swift%206-SwiftUI-000000?style=flat-square&logo=swift&logoColor=white">
   <img alt="Runs on Ollama" src="https://img.shields.io/badge/runs%20on-Ollama-000000?style=flat-square&logo=ollama&logoColor=white">
-  <img alt="Data stays on your Mac" src="https://img.shields.io/badge/data-stays%20on%20your%20Mac-000000?style=flat-square">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-000000?style=flat-square"></a>
-  <a href="https://github.com/oliver-litwin/CLU-Assistant/actions/workflows/build.yml"><img alt="Build and test" src="https://img.shields.io/github/actions/workflow/status/oliver-litwin/CLU-Assistant/build.yml?branch=main&style=flat-square&label=build&color=000000"></a>
 </p>
 
 <p align="center">
-  <a href="#download">Download</a> &nbsp;·&nbsp;
-  <a href="#features">Features</a> &nbsp;·&nbsp;
+  <a href="#download"><strong>Download</strong></a> &nbsp;·&nbsp;
+  <a href="#highlights">Highlights</a> &nbsp;·&nbsp;
+  <a href="#how-clu-keeps-you-in-control">Safety</a> &nbsp;·&nbsp;
   <a href="#system-requirements">Requirements</a> &nbsp;·&nbsp;
-  <a href="#build-and-install">Build</a> &nbsp;·&nbsp;
-  <a href="#privacy-summary">Privacy</a> &nbsp;·&nbsp;
-  <a href="SECURITY.md">Security</a>
+  <a href="#build-from-source">Build</a> &nbsp;·&nbsp;
+  <a href="https://oliver-litwin.github.io/CLU-Assistant/">Website</a>
 </p>
 
 <p align="center">
   <img src="docs/screenshots/demo.gif" alt="Asking CLU a question: the reply arrives from a local model and the chat is titled automatically" width="760">
 </p>
 
-CLU runs a local AI model through [Ollama](https://ollama.com), keeps your chats and memory on your computer, and can do real work on your Mac with your approval. It's a native SwiftUI app built for macOS 26 Tahoe, with Liquid Glass, light and dark appearance, and VoiceOver, Reduce Motion and Reduce Transparency support.
+CLU runs an AI model on your own Mac through [Ollama](https://ollama.com). Your chats and memory never leave the computer, and when you ask it to do something, it can actually do it: run the shell, Python or AppleScript it writes, with your approval, inside the macOS sandbox. It's a native SwiftUI app for macOS 26 Tahoe, with Liquid Glass, light and dark appearance, and VoiceOver, Reduce Motion and Reduce Transparency support.
+
+No account. No cloud. No subscription.
+
+## Highlights
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <sub><b>PRIVATE</b></sub><br>
+      <b>Stays on your Mac</b><br>
+      Chats, memory and style notes live in files only your account can read. Add AES-256 encryption with one switch.
+    </td>
+    <td width="33%" valign="top">
+      <sub><b>⌥ SPACE</b></sub><br>
+      <b>Ask from anywhere</b><br>
+      Quick Ask floats over whatever you're doing. Select text in any app and choose <b>Services › Ask CLU</b>.
+    </td>
+    <td width="33%" valign="top">
+      <sub><b>FILES</b></sub><br>
+      <b>Chat with your documents</b><br>
+      Drop in a folder of notes, PDFs or Word files and CLU answers from the passages that matter, citing the file.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <sub><b>MEMORY</b></sub><br>
+      <b>Remembers what matters</b><br>
+      Save anything to memory. Smart recall brings it back when it's relevant, matched by meaning.
+    </td>
+    <td valign="top">
+      <sub><b>STYLE</b></sub><br>
+      <b>Writes like you</b><br>
+      Paste a few emails and CLU drafts in your voice. Only the style notes are kept, never your samples.
+    </td>
+    <td valign="top">
+      <sub><b>RUN</b></sub><br>
+      <b>Does real work, safely</b><br>
+      You approve exactly which folders, websites and apps each action can touch. macOS holds it to that.
+    </td>
+  </tr>
+</table>
 
 ## Screenshots
 
@@ -59,31 +100,60 @@ CLU runs a local AI model through [Ollama](https://ollama.com), keeps your chats
 
 <sub>Screenshots use demo mode, which shows sample chats only.</sub>
 
+## How CLU keeps you in control
+
+An assistant that runs code needs limits you can see and trust. CLU doesn't judge a command by how it looks. It works out what the command can **touch**, asks you for exactly that, and has macOS enforce it.
+
+```mermaid
+flowchart LR
+    A["Model writes<br/>a code block"] --> B["CLU works out what it needs:<br/>folders · websites · apps"]
+    B --> P["Protected place?<br/>keys, mail, messages"]
+    P -- "yes" --> X["Not run"]
+    P -- "no" --> C{"Already allowed<br/>in this chat?"}
+    C -- "no" --> D["Approval sheet<br/>plain-language scope,<br/>command underneath"]
+    C -- "yes" --> E["Runs in the macOS sandbox<br/>limited to what you allowed"]
+    D -- "Allow" --> E
+    D -- "Deny" --> X
+    E --> R["Result card in the chat"]
+    E -. reaches further .-> D
+```
+
+- **You see the scope, not just the command.** The approval sheet says "Read files in ~/Projects/site" or "Connect to api.github.com" first, with the exact command underneath.
+- **The kernel enforces it.** Every command runs under a sandbox profile built from your grant. Anything it starts inherits the same limits, so scripts calling scripts can't go further. Network traffic goes through a local proxy that only passes the hosts you allowed.
+- **Grants expire.** Permission lasts for one chat and 30 minutes. "Remember for 30 days" is an explicit choice, and every remembered grant is listed in **Settings › Permissions**, where you can revoke it.
+- **Some places are never reachable**, whatever you allow: SSH keys and credentials, shell startup files, Keychains, Mail, Messages, browser data and CLU's own files.
+- **Untrusted content can't trigger anything.** Text from web pages, documents or other apps is fenced off, and nothing it says can run code without asking you.
+- **Every step is recorded.** Proposals, approvals, denials, runs and grant changes go into an append-only action log, each entry hash-chained to the one before it. **Settings › Permissions › Action log** shows it in plain language and checks the chain for edits, deletions and reordering.
+- **Escape attempts are tested for real.** On every push, CI runs path traversal, symlinks, network calls without a grant, AppleScript aimed at apps you didn't allow, subprocesses trying to exceed their parent, and log tampering, under the actual sandbox.
+
+Read the full [security design and threat model](docs/SECURITY_DESIGN.md), and report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
 ## Download
 
-Get the latest **CLU-<version>-macOS-arm64.zip** from [Releases](https://github.com/oliver-litwin/CLU-Assistant/releases/latest), unzip it and drag **CLU.app** to Applications.
+Get **CLU-&lt;version&gt;-macOS-arm64.zip** from the [latest release](https://github.com/oliver-litwin/CLU-Assistant/releases/latest), unzip it and drag **CLU.app** to Applications.
 
 The app is signed ad hoc, not notarized, so macOS blocks it the first time. To open it:
 
 1. Open CLU once and dismiss the warning.
-2. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to CLU
+2. Go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway** next to CLU.
 3. Confirm with your password or Touch ID.
 
-You will also need [Ollama](https://ollama.com/download). On first launch CLU checks for it and offers to download a model sized for your Mac. If you prefer not to run an unsigned app, [build it from source](#build-and-install) instead.
+You'll also need [Ollama](https://ollama.com/download). On first launch CLU checks for it and offers to download a model sized for your Mac. If you'd rather not run an unsigned app, [build it from source](#build-from-source).
 
 ## Features
 
-- **Local and private.** Chats are stored in `~/Library/Application Support/CLU/` (readable only by you). Memory lives in `~/CLU-memory.md`. With the default settings, nothing is sent anywhere except to Ollama on your own Mac. Settings warns you if you point CLU at a server elsewhere.
-- **Ask from anywhere.** ⌥Space opens **Quick Ask**, a floating panel over whatever you're doing. Select text in any app and choose **Services > Ask CLU** to summarise, explain, reply to or rewrite it.
-- **Chat with your files.** Drop a folder on the chat and CLU searches it (text, code, PDF and Word) for the passages that answer each message. With **Looks at your files** on, it can also open folders, read documents and run Spotlight searches by itself: read-only, inside your home folder, never keys, passwords, mail or messages.
-- **Memory.** Save any reply to memory, and manage everything it knows in **Settings > Persistent Memory > Manage**. Turn on **Smart recall** to match memories and documents by meaning using a small local embedding model (`nomic-embed-text`).
-- **Writes like you.** Paste a few emails or messages and CLU learns your style for drafts you'll send as yourself. Only the style notes are kept.
-- **Gets things done, inside limits you set.** CLU can run shell, Python, JavaScript and AppleScript it writes. Each action asks for exactly the folders, websites and apps it needs, in plain language. It runs in the macOS sandbox limited to what you allowed, and every step goes into a tamper-evident action log.
+- **Local and private.** Chats are stored in `~/Library/Application Support/CLU/`, readable only by you. Memory lives in `~/CLU-memory.md`. With the default settings, nothing is sent anywhere except to Ollama on your own Mac, and Settings warns you if you point CLU at a server elsewhere.
+- **Ask from anywhere.** ⌥Space opens **Quick Ask**, a floating panel over whatever you're doing. Select text in any app and choose **Services › Ask CLU** to summarise, explain, reply to or rewrite it.
+- **Chat with your files.** Drop a folder on the chat and CLU searches it (text, code, PDF and Word) for the passages that answer each message. With **Let CLU look at your files** on, it can also open folders, read documents and run Spotlight searches by itself: read-only, inside your home folder, never keys, passwords, mail or messages.
+- **Memory.** Save any reply to memory, and manage everything it knows in **Settings › Persistent Memory › Manage**. Turn on **Smart recall** to match memories and documents by meaning using a small local embedding model (`nomic-embed-text`).
+- **Writes like you.** Paste a few emails or messages and CLU learns your style for drafts you'll send as yourself.
+- **Gets things done.** CLU runs the shell, Python, JavaScript and AppleScript it writes, after you approve what each action can touch. A line above the input shows what's running, and the result comes back as a card with the exit status, run time and output.
+- **Honest about what ran.** The model only sees a result when code actually ran, and is told never to guess output. Declined or blocked actions are marked "Not run".
 - **Optional encryption.** Encrypt chat history with AES-256, with the key kept in your Keychain.
 - **Long chats.** History is trimmed to fit the model's context window, newest first, so instructions and memory are never the part that gets cut.
-- **Web, when you want it.** Paste a link and CLU reads the page. Optional web search uses [Serper](https://serper.dev) with your own API key (stored in the Keychain). Search queries are the only thing sent to a third party, and only when search is configured.
+- **Web, when you want it.** Paste a link and CLU reads the page. Optional web search uses [Serper](https://serper.dev) with your own API key, stored in the Keychain. Search queries are the only thing sent to a third party, and only when search is set up.
 - **Attention Board (optional).** Read-only Gmail and Drive triage using your own Google OAuth client.
-- **Mac-native.** Settings window, menu bar extra (right-click for Quit), Dock menu, Services menu, `clu://ask` links for the Shortcuts app, keyboard shortcuts for everything in the menus.
+- **Mac-native.** Settings window, menu bar extra (right-click for Quit), Dock menu, Services menu, `clu://ask` links for the Shortcuts app, and keyboard shortcuts for everything in the menus.
 
 ## System requirements
 
@@ -103,9 +173,10 @@ CLU itself is light: about 130 MB of memory while running. What your Mac needs d
 - **Rule of thumb:** choose a model whose download size is no more than about half your Mac's memory, so macOS and the model's working memory still fit.
 - **Smart recall** adds a 274 MB embedding model and very little memory.
 - **Intel Macs:** macOS 26 still runs on a few late Intel models, but local models run far more slowly without Apple silicon. Not recommended.
-- **Building from source** also needs Xcode 26 or later and [Ollama](https://ollama.com/download).
 
-## Build and install
+## Build from source
+
+You'll need Xcode 26 or later and [Ollama](https://ollama.com/download).
 
 ```bash
 git clone https://github.com/oliver-litwin/CLU-Assistant.git
@@ -113,25 +184,28 @@ cd CLU-Assistant
 ./build-app.command
 ```
 
-Other scripts in the project folder:
+The build script builds with Xcode's toolchain, packages `CLU.app`, signs it, installs it to `/Applications` and relaunches it. If the build fails, your installed copy is left untouched and the log is in `~/Library/Caches/CLU-build/clu_build_output.txt`. Build products live in that cache folder rather than next to the sources, so an iCloud-synced Desktop or Documents folder doesn't upload them.
 
 | Script | What it does |
 | --- | --- |
+| `build-app.command` | Builds, installs and relaunches CLU |
 | `run-tests.command` | Runs the unit tests |
 | `package-release.command` | Builds a shareable zip in `dist/` without installing it or embedding any private config |
 | `demo-mode.command` | Relaunches CLU with sample chats and sample memory, for screenshots. Your real data is untouched |
 
-The build script builds with Xcode's toolchain, packages `CLU.app`, signs it ad hoc, installs it to `/Applications` and relaunches it. If the build fails your installed copy is left untouched and the log is in `~/Library/Caches/CLU-build/clu_build_output.txt`. Build products live in that cache folder, not next to the sources, so an iCloud-synced Desktop or Documents folder doesn't upload them.
-
-Environment variables:
+<details>
+<summary><b>Environment variables</b></summary>
 
 | Variable | Purpose |
 | --- | --- |
-| `CLU_LOG_DIR` | Where the build log is written (default: the build cache) |
 | `CLU_SCRATCH_PATH` | Where build products go (default `~/Library/Caches/CLU-build`) |
+| `CLU_LOG_DIR` | Where the build log is written (default: the build cache) |
 | `CLU_GOOGLE_CONFIG` | Path to a Google OAuth config file (default `Config/google-oauth.env`) |
+| `CLU_SIGN_IDENTITY` | Code-signing identity for local builds (default `CLU Developer`, falling back to ad hoc) |
 
-To work in Xcode instead, open `Package.swift`, select the **CLU** scheme and press ⌘R (notifications are disabled without a bundle identifier).
+To work in Xcode instead, open `Package.swift`, select the **CLU** scheme and press ⌘R. Notifications are disabled without a bundle identifier.
+
+</details>
 
 ## Tests
 
@@ -139,14 +213,34 @@ To work in Xcode instead, open `Package.swift`, select the **CLU** scheme and pr
 ./run-tests.command
 ```
 
-74 tests cover the approval gate (including prompt-injection and evasion cases), code block parsing, memory editing and ranking, folder indexing and retrieval, the file-tool path policy, chat storage and encryption, private file writes, writing-style notes, context trimming and Ollama locality checks. They run on every push, and CodeQL scans the code on every change to `main`.
+Over 130 tests run on every push, on macOS, and CodeQL scans the code on every change to `main`. They cover:
 
-## Attention Board setup (optional)
+- **The capability gate:** real sandbox escape attempts, capability inference, grant expiry, untrusted turns, and sandbox profiles that can't be injected through folder names;
+- **The action log:** edits, re-hashed edits, deletions, reordering and truncation are all detected;
+- **The risk rules:** prompt-injection scenarios, evasion cases and false alarms;
+- **Everything else:** run results, code block parsing, memory editing and ranking, folder indexing and retrieval, the file-tool path policy, chat storage and encryption, private file writes, writing-style notes, context trimming and Ollama locality checks.
+
+## Privacy summary
+
+| Data | Where it goes |
+| --- | --- |
+| Chats | `~/Library/Application Support/CLU/sessions.json` (0600, optionally AES-256 encrypted) |
+| Memory | `~/CLU-memory.md` (0600) and its smart-recall index next to the chats |
+| Writing-style notes | `~/Library/Application Support/CLU/style.md` (0600). Your samples are never saved |
+| Remembered permissions | `~/Library/Application Support/CLU/grants.json` (0600). Per-chat permissions are only held in memory |
+| Action log | `~/Library/Logs/CLU/actions.log` (0600, append-only, hash-chained) |
+| Folders you attach | Read on this Mac; passage index next to the chats |
+| Prompts and replies | Ollama at the address in Settings (this Mac by default) |
+| Web search queries | Serper, only if you add a key |
+| Gmail and Drive | Read directly from Google, only if you sign in |
+
+<details>
+<summary><b>Attention Board setup (optional)</b></summary>
 
 1. In [Google Cloud Console](https://console.cloud.google.com), create a project and enable the Gmail API and Google Drive API.
 2. Configure the OAuth consent screen as **External** and add yourself as a test user.
 3. Create an OAuth client ID of type **Desktop app**.
-4. Paste the client ID and secret into **CLU > Settings > Attention Board**, or put them in `Config/google-oauth.env` so the build script embeds them:
+4. Paste the client ID and secret into **CLU › Settings › Attention Board**, or put them in `Config/google-oauth.env` so the build script embeds them:
 
 ```bash
 GOOGLE_CLIENT_ID="...apps.googleusercontent.com"
@@ -155,14 +249,19 @@ GOOGLE_CLIENT_SECRET="..."
 
 `Config/` and `*.env` are git-ignored. Never commit credentials.
 
-## Project layout
+</details>
+
+<details>
+<summary><b>Project layout</b></summary>
 
 | Path | What it is |
 | --- | --- |
 | `Sources/CLUApp.swift` | App entry, menus, Settings scene, menu bar extra, Dock menu, global hotkey |
 | `Sources/ContentView.swift` | Root view and window-level hooks |
 | `Sources/SidebarView.swift`, `MainContentView.swift`, `MessageViews.swift` | Chat interface |
+| `Sources/RunReport.swift`, `RunReportCard.swift`, `RunningIndicator.swift` | Run results and the running indicator |
 | `Sources/SettingsView.swift`, `OnboardingView.swift` | Settings window and first-run welcome |
+| `Sources/PermissionsSettingsView.swift`, `ActionLogView.swift` | Settings › Permissions and the action log viewer |
 | `Sources/Theme.swift` | Colours, materials, glass and button styles |
 | `Sources/DemoMode.swift` | Sample chats and memory for demo mode |
 | `Sources/ChatViewModel.swift` | Chat state, sending, streaming, sessions, personas |
@@ -176,34 +275,17 @@ GOOGLE_CLIENT_SECRET="..."
 | `Sources/Capabilities.swift`, `CapabilityInference.swift`, `GrantStore.swift` | Capabilities, what each action needs, and what you've granted |
 | `Sources/SandboxRunner.swift`, `SandboxProfile.swift`, `EgressProxy.swift`, `ActionLog.swift` | Sandboxed execution, the network proxy and the hash-chained action log |
 | `Sources/Attention*.swift`, `GoogleOAuthService.swift` | Attention Board |
-| `build-app.command`, `package-release.command`, `run-tests.command`, `demo-mode.command` | Build, release, test and demo scripts |
-| `.github/workflows/` | Build and test on every push, CodeQL scanning, and release builds when a version tag is pushed |
-| `docs/` | Security design, setup notes, internal design notes, screenshots |
+| `.github/workflows/` | Build and test on every push, CodeQL scanning, and release builds |
+| `docs/` | Security design, setup notes, design notes, the website and screenshots |
 
-## Privacy summary
-
-| Data | Where it goes |
-| --- | --- |
-| Chats | `~/Library/Application Support/CLU/sessions.json` (0600, optionally AES-256 encrypted) |
-| Memory | `~/CLU-memory.md` (0600) and its smart-recall index next to the chats |
-| Writing-style notes | `~/Library/Application Support/CLU/style.md` (0600). Your samples are never saved |
-| Folders you attach | Read on this Mac; passage index next to the chats |
-| Prompts and replies | Ollama at the URL in Settings (this Mac by default) |
-| Web search queries | Serper, only if you add a key |
-| Gmail and Drive | Read directly from Google, only if you sign in |
-
-## Security
-
-CLU runs AI-written code and can read your files. So every action goes through one approval gate and asks for exactly the folders, websites and apps it needs. It runs in the macOS sandbox limited to those, high-risk code always asks first, and nothing from web pages, documents or selected text can trigger code on its own. Read the [security design and threat model](docs/SECURITY_DESIGN.md), and report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+</details>
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [roadmap](ROADMAP.md).
-
-## Changelog
-
-See [CHANGELOG.md](CHANGELOG.md).
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [roadmap](ROADMAP.md). Every release is described in the [changelog](CHANGELOG.md).
 
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+<p align="center"><sub>Built for the Mac, by <a href="https://github.com/oliver-litwin">Oliver Litwin</a>.</sub></p>

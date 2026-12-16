@@ -32,7 +32,7 @@ fi
 LOG_DIR="${CLU_LOG_DIR:-$SCRATCH}"
 mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/clu_build_output.txt"
-VERSION="2.2"
+VERSION="2.3"
 # CLU_PACKAGE_ONLY=1 builds a shareable zip in dist/ instead of
 # installing, and never embeds private config (see package-release.command).
 PACKAGE_ONLY="${CLU_PACKAGE_ONLY:-0}"
