@@ -558,7 +558,7 @@ final class ChatViewModel: ObservableObject {
         let result = await dispatch.propose(action, rationale: rationale, autoApproveUpTo: autoApproveUpTo,
                                             task: currentSessionId, untrusted: untrusted)
         if !result.blockedReasons.isEmpty {
-            send(text: "⛔️ **Not run.** " + result.blockedReasons.joined(separator: " "), origin: .internalFollowUp)
+            send(text: "⛔️ Not run. " + result.blockedReasons.joined(separator: " "), origin: .internalFollowUp)
             return
         }
         guard result.approved else { return }   // denied — recorded in the action log

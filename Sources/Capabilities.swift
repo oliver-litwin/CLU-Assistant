@@ -78,22 +78,27 @@ enum Capability: Codable, Hashable, Sendable {
 
     // MARK: Plain language
 
+    /// A folder as people should read it. CLU's own scratch folders show as
+    /// "a temporary workspace" rather than a long path under /private/var.
+    private static func place(_ path: String, workspace: String?) -> String {
+        if let workspace, CapabilityPath.isWithin(path, workspace) { return "a temporary workspace" }
+        if CapabilityPath.isWorkspace(path) { return "a temporary workspace" }
+        return CapabilityPath.display(path)
+    }
+
     /// One line for the approval sheet and Settings, e.g.
     /// "Read and change files in ~/Projects/site".
     func plainDescription(workspace: String? = nil) -> String {
         switch self {
         case .filesystem(let path, .read):
-            return "Read files in \(CapabilityPath.display(path))"
+            return "Read files in \(Self.place(path, workspace: workspace))"
         case .filesystem(let path, .readWrite):
-            return "Read and change files in \(CapabilityPath.display(path))"
+            return "Read and change files in \(Self.place(path, workspace: workspace))"
         case .network(let host):
             if host.hasPrefix("*.") { return "Connect to any address ending in \(host.dropFirst(1))" }
             return "Connect to \(host)"
         case .shell(let dir):
-            if let workspace, CapabilityPath.isWithin(dir, workspace) {
-                return "Run commands in a temporary workspace"
-            }
-            return "Run commands in \(CapabilityPath.display(dir))"
+            return "Run commands in \(Self.place(dir, workspace: workspace))"
         case .appleScript(let app):
             if app.bundleID == AppTarget.systemEvents.bundleID {
                 return "Control System Events, which can type and click in any app"
@@ -161,6 +166,12 @@ struct CapabilityRequest: Equatable, Sendable {
 // MARK: - Paths
 
 enum CapabilityPath {
+    /// True for paths inside the per-task folders CLU makes for commands
+    /// (`$TMPDIR/clu-workspaces/<task>`).
+    static func isWorkspace(_ path: String) -> Bool {
+        path.split(separator: "/").contains("clu-workspaces")
+    }
+
 
     static var home: String {
         URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().standardizedFileURL.path

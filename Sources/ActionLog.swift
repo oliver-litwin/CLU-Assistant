@@ -73,7 +73,11 @@ final class ActionLog: @unchecked Sendable {
 
     static let genesis = String(repeating: "0", count: 64)
 
-    nonisolated(unsafe) static let encoder: JSONEncoder = {
+    /// Posted after every successful append, so views showing the log's
+    /// state can refresh.
+    static let didAppend = Notification.Name("CLUActionLogDidAppend")
+
+    static let encoder: JSONEncoder = {
         let e = JSONEncoder()
         e.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         return e
@@ -133,6 +137,7 @@ final class ActionLog: @unchecked Sendable {
             last = (entry.seq, entry.hash)
             let head: [String: Any] = ["seq": entry.seq, "hash": entry.hash]
             headStore.set(head, forKey: headKey)
+            NotificationCenter.default.post(name: Self.didAppend, object: self)
             return entry
         }
     }

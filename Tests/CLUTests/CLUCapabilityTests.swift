@@ -179,6 +179,11 @@ final class CapabilityInferenceTests: XCTestCase {
         XCTAssertEqual(Capability.network(host: "api.github.com").plainDescription(), "Connect to api.github.com")
         XCTAssertEqual(Capability.shell(workingDirectory: context.workspace).plainDescription(workspace: context.workspace),
                        "Run commands in a temporary workspace")
+        // Settings has no workspace to compare with; CLU's scratch folders still read plainly there.
+        XCTAssertEqual(Capability.shell(workingDirectory: "/private/var/folders/24/x/T/clu-workspaces/B1FE8EC9").plainDescription(),
+                       "Run commands in a temporary workspace")
+        XCTAssertEqual(Capability.filesystem(path: "/private/tmp/clu-workspaces/abc", access: .read).plainDescription(),
+                       "Read files in a temporary workspace")
     }
 }
 

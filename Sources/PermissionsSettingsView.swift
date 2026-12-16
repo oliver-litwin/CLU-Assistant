@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Combine
 
 // =============================================================================
 //  PermissionsSettingsView.swift
@@ -79,6 +80,11 @@ struct PermissionsSettingsView: View {
         }
         .onAppear {
             grants.expire()
+            verification = ActionLog.shared.verify()
+        }
+        // Settings can stay open while CLU works; keep the log line current.
+        .onReceive(NotificationCenter.default.publisher(for: ActionLog.didAppend)
+                    .debounce(for: .milliseconds(300), scheduler: RunLoop.main)) { _ in
             verification = ActionLog.shared.verify()
         }
     }

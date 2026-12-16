@@ -45,7 +45,7 @@ struct DispatchConfirmView: View {
                         .foregroundColor(.cluInk)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(cmd.overreach == nil ? "CLU wants permission to" : "This needs more access")
+                        Text(cmd.overreach == nil ? "Permission needed" : "This needs more access")
                             .font(.callout.weight(.medium))
                             .foregroundColor(.cluInk.opacity(0.55))
                         Text(cmd.action.kind)
