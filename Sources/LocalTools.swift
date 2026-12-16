@@ -62,6 +62,16 @@ enum LocalTools {
     }
 
     static func run(name: String, arguments: [String: Any]) async -> Result {
+        let result = await perform(name: name, arguments: arguments)
+        // The model's reads are part of the record too.
+        let target = (arguments["path"] as? String) ?? (arguments["folder"] as? String) ?? (arguments["query"] as? String) ?? ""
+        let refused = result.output.hasPrefix("Refused") || result.output.hasPrefix("Error")
+        ActionLog.shared.append(event: "tool-read", action: name, scope: target.isEmpty ? [] : [String(target.prefix(300))],
+                                outcome: refused ? "refused" : "read", detail: result.activity)
+        return result
+    }
+
+    private static func perform(name: String, arguments: [String: Any]) async -> Result {
         let path = arguments["path"] as? String ?? ""
         switch name {
         case "list_directory":

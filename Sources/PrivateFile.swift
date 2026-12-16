@@ -41,6 +41,22 @@ enum PrivateFile {
     static func write(_ text: String, to url: URL) throws {
         try write(Data(text.utf8), to: url)
     }
+
+    /// Appends to the end of a file, creating it owner-only (0600) if needed.
+    /// O_APPEND makes each write land at the end even if another writer has
+    /// appended in between.
+    static func append(_ data: Data, to url: URL) throws {
+        let fm = FileManager.default
+        let dir = url.deletingLastPathComponent()
+        if !fm.fileExists(atPath: dir.path) {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true,
+                                   attributes: [.posixPermissions: 0o700])
+        }
+        let fd = open(url.path, O_WRONLY | O_APPEND | O_CREAT, 0o600)
+        guard fd >= 0 else { throw posixError(errno, path: url.path) }
+        defer { close(fd) }
+        guard writeAll(fd, data), fsync(fd) == 0 else { throw posixError(errno, path: url.path) }
+    }
 }
 
 private func writeAll(_ fd: Int32, _ data: Data) -> Bool {

@@ -364,7 +364,7 @@ struct CLUSettingsView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text("▶ Run executes immediately. High-risk commands (rm -rf, sudo, curl, etc.) ask for approval first.")
                                 Text("⚡ Auto-run follows the same rule, and always asks when the reply drew on web pages, selected text, documents or files.")
-                                Text("Every command is logged to ~/Library/Logs/CLU/dispatch.log")
+                                Text("Commands run in a sandbox limited to what you allow. Every step is recorded in ~/Library/Logs/CLU/actions.log.")
                             }
                             .font(.subheadline).foregroundColor(Color.cluInk.opacity(0.55))
                             .fixedSize(horizontal: false, vertical: true)
@@ -404,6 +404,11 @@ struct CLUSettingsView: View {
                                 Label("Add persona", systemImage: "plus.circle").font(.callout).foregroundColor(.cluMuted)
                             }.buttonStyle(.plain)
                         }
+                    }
+
+                    // ── Permissions ───────────────────────────────────
+                    settingSection("PERMISSIONS") {
+                        PermissionsSettingsView(grants: vm.dispatch.grants)
                     }
 
                     // ── Privacy ───────────────────────────────────────

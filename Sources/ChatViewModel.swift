@@ -479,7 +479,8 @@ final class ChatViewModel: ObservableObject {
             await executeCode(language: first.lang,
                               code: first.code,
                               autoApproveUpTo: DispatchTrigger.autoRun(untrusted: untrusted).autoApproveCeiling,
-                              rationale: rationale)
+                              rationale: rationale,
+                              untrusted: untrusted)
         }
     }
 
@@ -551,10 +552,16 @@ final class ChatViewModel: ObservableObject {
     private func executeCode(language: String,
                              code: String,
                              autoApproveUpTo: RiskLevel?,
-                             rationale: String) async {
+                             rationale: String,
+                             untrusted: Bool = false) async {
         guard let action = DispatchManager.action(forLanguage: language, code: code) else { return }
-        let result = await dispatch.propose(action, rationale: rationale, autoApproveUpTo: autoApproveUpTo)
-        guard result.approved else { return }   // denied — recorded in the audit log
+        let result = await dispatch.propose(action, rationale: rationale, autoApproveUpTo: autoApproveUpTo,
+                                            task: currentSessionId, untrusted: untrusted)
+        if !result.blockedReasons.isEmpty {
+            send(text: "⛔️ **Not run.** " + result.blockedReasons.joined(separator: " "), origin: .internalFollowUp)
+            return
+        }
+        guard result.approved else { return }   // denied — recorded in the action log
 
         // Don't drop the output if a reply is still streaming.
         while isStreaming {
@@ -984,6 +991,7 @@ final class ChatViewModel: ObservableObject {
         let token = UUID()
         indexingToken = token
         indexedFolderName = url.lastPathComponent
+        dispatch.attachedFolder = url.path
         documentLibrary = nil
         libraryVectors = [:]
         libraryStatus = "Reading \(url.lastPathComponent)\u{2026}"
@@ -1036,6 +1044,7 @@ final class ChatViewModel: ObservableObject {
     }
 
     func clearFolderIndex() {
+        dispatch.attachedFolder = nil
         indexingToken = UUID()
         indexedFolderName = nil
         documentLibrary = nil

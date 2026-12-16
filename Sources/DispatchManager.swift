@@ -28,7 +28,13 @@ import CoreGraphics
 //    3. Transparent, never covert. This file synthesizes OUTPUT events to
 //       drive the UI (typing, clicking). It never installs an input event tap.
 //
-//    4. Everything is logged to ~/Library/Logs/CLU/dispatch.log.
+//    4. Capabilities, not command text, decide what may happen. Every action
+//       declares what it needs (CapabilityInference); the person grants it
+//       per task (GrantStore); the sandbox enforces it on the process and
+//       everything it starts (SandboxRunner, SandboxProfile, EgressProxy).
+//       Going beyond the grant is blocked, then re-prompted at most twice.
+//
+//    5. Everything is recorded in the hash-chained action log (ActionLog).
 // =============================================================================
 
 // MARK: - Action & result types
@@ -89,6 +95,11 @@ struct DispatchResult {
     let output: String
     let exitCode: Int32?
     let error: String?
+    /// Why the action could never be allowed (protected place, unsupported tool).
+    var blockedReasons: [String] = []
+    /// Hosts and paths the action reached for beyond its grant.
+    var deniedHosts: [String] = []
+    var deniedPaths: [String] = []
 
     var succeeded: Bool { approved && error == nil && exitCode == 0 }
 }
@@ -100,6 +111,27 @@ struct PendingCommand: Identifiable {
     let risk: RiskLevel
     /// Why the AI wants to do this — surfaced to the user for context.
     let rationale: String
+    /// Everything the action needs.
+    var request = CapabilityRequest(capabilities: [])
+    /// The part of `request` not granted yet.
+    var newCapabilities: Set<Capability> = []
+    /// Set when re-prompting because the action went beyond its grant.
+    var overreach: String? = nil
+    /// The task's temporary workspace, for plain-language display.
+    var workspace: String = ""
+}
+
+/// The person's answer on the approval sheet.
+struct ApprovalDecision: Sendable {
+    let approved: Bool
+    let remember: Bool
+}
+
+/// What the gate does with a proposal.
+enum GateDecision: Equatable {
+    case run
+    case ask
+    case block([String])
 }
 
 // MARK: - Trigger policy
@@ -132,7 +164,7 @@ final class DispatchManager: ObservableObject {
     @Published var pending: PendingCommand? = nil {
         didSet {
             if pending == nil, approvalContinuation != nil {
-                resolveApproval(false)
+                resolveApproval(ApprovalDecision(approved: false, remember: false))
             }
         }
     }
@@ -146,72 +178,182 @@ final class DispatchManager: ObservableObject {
     var executionTimeout: TimeInterval = 300
 
     private let permissions = PermissionsManager.shared
-    private var approvalContinuation: CheckedContinuation<Bool, Never>?
+    private var approvalContinuation: CheckedContinuation<ApprovalDecision, Never>?
+
+    /// Grants in force, per task, plus remembered ones.
+    let grants: GrantStore
+    private let log: ActionLog
+    /// The folder attached to the chat, if any: the default working folder.
+    var attachedFolder: String?
+
+    init(grants: GrantStore? = nil, log: ActionLog = .shared) {
+        self.grants = grants ?? GrantStore(log: log)
+        self.log = log
+    }
 
     // MARK: Public entry point (the ONLY door)
 
-    /// Propose an action. Classifies risk, gets consent when required,
-    /// executes, logs, and returns the result.
+    /// Propose an action. Works out the capabilities it needs and its risk,
+    /// gets consent unless everything is already granted, runs it inside a
+    /// sandbox limited to those capabilities, re-prompts if it reaches
+    /// further, logs every step, and returns the result.
     ///
-    /// - Parameter autoApproveUpTo: highest risk that may run without a
-    ///   prompt. `nil` = always prompt. `.high` is never auto-approved.
+    /// - Parameters:
+    ///   - autoApproveUpTo: highest risk that may run without a prompt when
+    ///     its capabilities are already granted. `nil` = always prompt.
+    ///     `.high` is never auto-approved.
+    ///   - task: the chat this belongs to; grants are scoped to it.
+    ///   - untrusted: the turn drew on web pages, documents, selected text or
+    ///     files. Such turns never run without asking, whatever is granted.
     func propose(_ action: DispatchAction,
                  rationale: String,
-                 autoApproveUpTo: RiskLevel? = nil) async -> DispatchResult {
+                 autoApproveUpTo: RiskLevel? = nil,
+                 task: String = "default",
+                 untrusted: Bool = false) async -> DispatchResult {
         let risk = Self.classify(action)
+        let workspace = SandboxRunner.workspace(for: task)
+        let context = InferenceContext(
+            defaultWorkingDirectory: attachedFolder.map { CapabilityPath.normalize($0) } ?? workspace,
+            workspace: workspace)
+        var request = CapabilityInference.infer(action, context: context)
+        if SandboxRunner.command(for: action) != nil && !SandboxRunner.isAvailable {
+            request.blocked.append("macOS's sandbox tool is missing, so CLU won't run commands.")
+        }
+        let scope = request.sorted.map(\.logDescription)
+        log.append(event: "proposal", task: task, action: action.kind, scope: scope,
+                   outcome: risk.label, detail: action.payload)
 
-        // 1. Consent.
-        let approved: Bool
-        if Self.shouldAutoApprove(risk, ceiling: autoApproveUpTo) {
-            approved = true
-            audit("AUTO-APPROVED (\(risk.label), policy ≤ \(autoApproveUpTo?.label ?? "none")): \(action.payload)")
-        } else {
-            approved = await requestApproval(for: action, risk: risk, rationale: rationale)
-            audit("\(approved ? "APPROVED" : "DENIED") (\(risk.label)): \(action.payload)")
+        // 1. Decide.
+        let granted = grants.active(task: task)
+        switch Self.decide(risk: risk, ceiling: autoApproveUpTo, untrusted: untrusted,
+                           request: request, granted: granted) {
+        case .block(let reasons):
+            log.append(event: "block", task: task, action: action.kind, scope: scope,
+                       outcome: "blocked", detail: reasons.joined(separator: " "))
+            audit("BLOCKED: \(action.payload)")
+            return DispatchResult(approved: false, output: "", exitCode: nil,
+                                  error: "Blocked: " + reasons.joined(separator: " "), blockedReasons: reasons)
+        case .run:
+            log.append(event: "approval", task: task, action: action.kind, scope: scope,
+                       outcome: "automatic", detail: "already granted for this task, \(risk.label)")
+            audit("AUTO-APPROVED (\(risk.label)): \(action.payload)")
+        case .ask:
+            let missing = request.missing(from: granted)
+            let decision = await requestApproval(PendingCommand(action: action, risk: risk, rationale: rationale,
+                                                                request: request, newCapabilities: missing,
+                                                                workspace: workspace))
+            guard decision.approved else {
+                log.append(event: "denial", task: task, action: action.kind, scope: scope, outcome: "denied")
+                audit("DENIED (\(risk.label)): \(action.payload)")
+                return DispatchResult(approved: false, output: "", exitCode: nil, error: "Denied by user.")
+            }
+            log.append(event: "approval", task: task, action: action.kind, scope: scope,
+                       outcome: "approved", detail: decision.remember ? "remember" : nil)
+            audit("APPROVED (\(risk.label)): \(action.payload)")
+            if !missing.isEmpty && !request.perActionOnly {
+                grants.grant(missing, task: task, remember: decision.remember)
+            }
         }
 
-        guard approved else {
-            return DispatchResult(approved: false, output: "", exitCode: nil, error: "Denied by user.")
-        }
-
-        // 2. Execute.
+        // 2. Run inside the granted scope; re-prompt if it reaches further.
+        var capabilities = request.capabilities
+        var reprompts = 0
         isExecuting = true
         defer { isExecuting = false }
-        let result = await execute(action)
+        while true {
+            let result = await execute(action, capabilities: capabilities, workspace: workspace)
+            log.append(event: "execution", task: task, action: action.kind,
+                       scope: capabilities.sorted { $0.sortKey < $1.sortKey }.map(\.logDescription),
+                       outcome: result.exitCode.map { "exit \($0)" } ?? "not run",
+                       detail: [result.error, result.deniedHosts.isEmpty ? nil : "blocked hosts: \(result.deniedHosts.joined(separator: ", "))",
+                                result.deniedPaths.isEmpty ? nil : "blocked paths: \(result.deniedPaths.joined(separator: ", "))"]
+                           .compactMap { $0 }.joined(separator: "; "))
+            audit("RESULT exit=\(result.exitCode.map(String.init) ?? "n/a") \(result.error ?? "")")
 
-        var summary = "RESULT exit=\(result.exitCode.map(String.init) ?? "n/a") "
-        if let err = result.error { summary += "err=\(err) " }
-        summary += "out=\(result.output.prefix(500))"
-        audit(summary)
-        return result
+            let extra = Self.overreachCapabilities(hosts: result.deniedHosts, paths: result.deniedPaths,
+                                                   granted: capabilities)
+            guard !extra.isEmpty, reprompts < 2, !request.perActionOnly else { return result }
+            reprompts += 1
+            let explanation = Self.overreachText(hosts: result.deniedHosts, extra: extra, workspace: workspace)
+            log.append(event: "reprompt", task: task, action: action.kind,
+                       scope: extra.sorted { $0.sortKey < $1.sortKey }.map(\.logDescription),
+                       outcome: "asked", detail: explanation)
+            let decision = await requestApproval(PendingCommand(
+                action: action, risk: risk, rationale: rationale,
+                request: CapabilityRequest(capabilities: capabilities.union(extra)),
+                newCapabilities: extra, overreach: explanation, workspace: workspace))
+            guard decision.approved else {
+                log.append(event: "denial", task: task, action: action.kind,
+                           scope: extra.sorted { $0.sortKey < $1.sortKey }.map(\.logDescription), outcome: "denied")
+                return result
+            }
+            grants.grant(extra, task: task, remember: decision.remember)
+            capabilities.formUnion(extra)
+        }
     }
 
     /// Called by the approval sheet.
-    func approve() { resolveApproval(true) }
-    func deny()    { resolveApproval(false) }
+    func approve(remember: Bool = false) { resolveApproval(ApprovalDecision(approved: true, remember: remember)) }
+    func deny() { resolveApproval(ApprovalDecision(approved: false, remember: false)) }
+
+    // MARK: Decisions
+
+    /// The gate's rule. An action runs without asking only when nothing rules
+    /// it out, the turn is trusted, its risk is below high and within the
+    /// caller's ceiling, and every capability it needs is already granted.
+    static func decide(risk: RiskLevel, ceiling: RiskLevel?, untrusted: Bool,
+                       request: CapabilityRequest, granted: [Capability]) -> GateDecision {
+        if !request.blocked.isEmpty { return .block(request.blocked) }
+        guard !untrusted, shouldAutoApprove(risk, ceiling: ceiling), request.isCovered(by: granted) else {
+            return .ask
+        }
+        return .run
+    }
+
+    /// Capabilities that would have let a blocked attempt through, minus
+    /// anything protected (those stay blocked) or already granted.
+    static func overreachCapabilities(hosts: [String], paths: [String], granted: Set<Capability>) -> Set<Capability> {
+        var extra = Set<Capability>()
+        for host in hosts { extra.insert(.network(host: HostPattern.normalize(host))) }
+        for raw in paths {
+            let path = CapabilityPath.normalize(raw)
+            let canRead = granted.contains { $0.covers(.filesystem(path: path, access: .read)) }
+            let canWrite = granted.contains { $0.covers(.filesystem(path: path, access: .readWrite)) }
+            if canWrite { continue }                      // refused for another reason: protected
+            guard let capability = CapabilityInference.fileCapability(path, access: canRead ? .readWrite : .read,
+                                                                      cwd: "/") else { continue }
+            if CapabilityPath.protectionReason(for: capability) != nil { continue }
+            extra.insert(capability)
+        }
+        return extra.filter { need in !granted.contains { $0.covers(need) } }
+    }
+
+    static func overreachText(hosts: [String], extra: Set<Capability>, workspace: String) -> String {
+        let wanted = extra.sorted { $0.sortKey < $1.sortKey }
+            .map { $0.plainDescription(workspace: workspace).prefix(1).lowercased() + $0.plainDescription(workspace: workspace).dropFirst() }
+        return "It tried to " + wanted.joined(separator: ", and to ") + ", which it wasn't allowed to. It was stopped."
+    }
 
     // MARK: Approval plumbing
 
-    private func requestApproval(for action: DispatchAction,
-                                 risk: RiskLevel,
-                                 rationale: String) async -> Bool {
+    private func requestApproval(_ command: PendingCommand) async -> ApprovalDecision {
         // One decision at a time. A second proposal while one is on screen is
         // refused rather than silently orphaning the first caller.
         guard approvalContinuation == nil else {
-            audit("REFUSED (another command is awaiting approval): \(action.payload)")
-            return false
+            audit("REFUSED (another command is awaiting approval): \(command.action.payload)")
+            return ApprovalDecision(approved: false, remember: false)
         }
         return await withCheckedContinuation { cont in
             self.approvalContinuation = cont
-            self.pending = PendingCommand(action: action, risk: risk, rationale: rationale)
+            self.pending = command
         }
     }
 
-    private func resolveApproval(_ approved: Bool) {
+    private func resolveApproval(_ decision: ApprovalDecision) {
         let cont = approvalContinuation
         approvalContinuation = nil          // clear first so didSet below is a no-op
         if pending != nil { pending = nil }
-        cont?.resume(returning: approved)
+        cont?.resume(returning: decision)
     }
 
     // MARK: Risk classification
@@ -371,47 +513,35 @@ final class DispatchManager: ObservableObject {
 
     // MARK: Execution dispatch
 
-    private func execute(_ action: DispatchAction) async -> DispatchResult {
+    private func execute(_ action: DispatchAction, capabilities: Set<Capability>, workspace: String) async -> DispatchResult {
         switch action {
-        case .shell(let cmd):
-            return await runProcess("/bin/bash", ["-c", cmd])
-        case .python(let src):
-            return await runProcess("/usr/bin/env", ["python3", "-c", src])
-        case .javascript(let src):
-            return await runProcess("/usr/bin/env", ["node", "-e", src])
-        case .appleScript(let src):
-            return await runProcess("/usr/bin/osascript", ["-e", src])
         case .typeText(let text):
             return typeText(text)
         case .click(let x, let y):
             return click(x: x, y: y)
+        case .shell, .python, .javascript, .appleScript:
+            let sandboxed = await SandboxRunner.run(action, capabilities: capabilities,
+                                                    workspace: workspace, timeout: executionTimeout)
+            let outcome = sandboxed.process
+            if let launchError = outcome.launchError {
+                return DispatchResult(approved: true, output: "", exitCode: nil,
+                                      error: sandboxed.setupError ?? "Failed to launch: \(launchError)")
+            }
+            var output = outcome.combinedOutput
+            if outcome.truncated { output += "\n[output truncated]" }
+            if output.isEmpty { output = "(no output)" }
+
+            let error: String?
+            if outcome.timedOut {
+                error = "Timed out after \(Int(executionTimeout))s — process terminated."
+            } else if outcome.exitCode != 0 {
+                error = "Exit \(outcome.exitCode)"
+            } else {
+                error = nil
+            }
+            return DispatchResult(approved: true, output: output, exitCode: outcome.exitCode, error: error,
+                                  deniedHosts: sandboxed.deniedHosts, deniedPaths: sandboxed.deniedPaths)
         }
-    }
-
-    private func runProcess(_ executable: String, _ arguments: [String]) async -> DispatchResult {
-        let outcome = await ProcessRunner.run(executable: executable,
-                                              arguments: arguments,
-                                              timeout: executionTimeout)
-
-        if let launchError = outcome.launchError {
-            return DispatchResult(approved: true, output: "", exitCode: nil,
-                                  error: "Failed to launch: \(launchError)")
-        }
-
-        var output = outcome.combinedOutput
-        if outcome.truncated { output += "\n[output truncated]" }
-        if output.isEmpty { output = "(no output)" }
-
-        let error: String?
-        if outcome.timedOut {
-            error = "Timed out after \(Int(executionTimeout))s — process terminated."
-        } else if outcome.exitCode != 0 {
-            error = "Exit \(outcome.exitCode)"
-        } else {
-            error = nil
-        }
-
-        return DispatchResult(approved: true, output: output, exitCode: outcome.exitCode, error: error)
     }
 
     // MARK: UI automation — CGEvent (OUTPUT only; requires Accessibility)
@@ -456,31 +586,16 @@ final class DispatchManager: ObservableObject {
                               exitCode: 0, error: nil)
     }
 
-    // MARK: Audit log
+    // MARK: Activity feed
 
     private static let logFormatter = ISO8601DateFormatter()
 
-    /// Appends a timestamped line to ~/Library/Logs/CLU/dispatch.log and the
-    /// in-memory activity feed.
+    /// In-memory feed for an activity view. The durable, tamper-evident
+    /// record is the ActionLog.
     private func audit(_ line: String) {
         let entry = "[\(Self.logFormatter.string(from: Date()))] \(line)"
         activity.append(entry)
         if activity.count > 500 { activity.removeFirst(activity.count - 500) }
-
-        guard let dir = try? FileManager.default.url(
-            for: .libraryDirectory, in: .userDomainMask,
-            appropriateFor: nil, create: false).appendingPathComponent("Logs/CLU", isDirectory: true)
-        else { return }
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let logURL = dir.appendingPathComponent("dispatch.log")
-        let data = Data((entry + "\n").utf8)
-        if let handle = try? FileHandle(forWritingTo: logURL) {
-            defer { try? handle.close() }
-            _ = try? handle.seekToEnd()
-            try? handle.write(contentsOf: data)
-        } else {
-            try? data.write(to: logURL)
-        }
     }
 
     // MARK: Parsing AI output into an action

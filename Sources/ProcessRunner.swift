@@ -46,13 +46,17 @@ enum ProcessRunner {
     static func run(executable: String,
                     arguments: [String],
                     timeout: TimeInterval = 300,
-                    maxOutputBytes: Int = 1_000_000) async -> ProcessOutcome {
+                    maxOutputBytes: Int = 1_000_000,
+                    environment: [String: String]? = nil,
+                    workingDirectory: String? = nil) async -> ProcessOutcome {
         await withCheckedContinuation { (continuation: CheckedContinuation<ProcessOutcome, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
                 let outcome = runBlocking(executable: executable,
                                           arguments: arguments,
                                           timeout: timeout,
-                                          maxOutputBytes: maxOutputBytes)
+                                          maxOutputBytes: maxOutputBytes,
+                                          environment: environment,
+                                          workingDirectory: workingDirectory)
                 continuation.resume(returning: outcome)
             }
         }
@@ -62,14 +66,23 @@ enum ProcessRunner {
     static func runBlocking(executable: String,
                             arguments: [String],
                             timeout: TimeInterval,
-                            maxOutputBytes: Int) -> ProcessOutcome {
+                            maxOutputBytes: Int,
+                            environment: [String: String]? = nil,
+                            workingDirectory: String? = nil) -> ProcessOutcome {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
 
-        var env = ProcessInfo.processInfo.environment
-        env["PATH"] = defaultPATH
-        process.environment = env
+        if let environment {
+            process.environment = environment
+        } else {
+            var env = ProcessInfo.processInfo.environment
+            env["PATH"] = defaultPATH
+            process.environment = env
+        }
+        if let workingDirectory {
+            process.currentDirectoryURL = URL(fileURLWithPath: workingDirectory, isDirectory: true)
+        }
         // Scripts that read stdin get EOF immediately instead of hanging.
         process.standardInput = FileHandle.nullDevice
 
