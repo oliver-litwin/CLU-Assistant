@@ -2,6 +2,42 @@
 
 All notable changes to CLU are listed here.
 
+## Unreleased
+
+### Changed: a capability-based approval gate
+
+The approval gate no longer decides from what a command looks like. It decides from what an action may touch, and macOS enforces it.
+
+- **Four kinds of capability:**
+  - files: read, or read and change, one folder;
+  - network: named hosts;
+  - shell: running commands in one working folder;
+  - AppleScript: controlling named apps.
+
+  Every proposed action declares the capabilities it needs. CLU works them out from paths, redirections, URLs, package managers, `cd`, `tell application` targets and nested shells.
+- **New approval sheet.** It lists the scope in plain language first, for example "Read and change files in ~/Projects/site" or "Connect to api.github.com". Then how long the grant lasts, then the exact command underneath.
+- **Per-chat grants.** They last 30 minutes. "Remember for 30 days" is an explicit choice, and remembered grants are listed in the new **Settings > Permissions**, where they can be revoked. Nothing is granted silently or forever.
+- **Sandboxed execution.** Every command, script and AppleScript runs in the macOS sandbox, limited to its granted capabilities. The kernel applies the limits to everything it starts as well, so scripts calling scripts can't go further.
+- **Filtered network.** It goes only through a local proxy that passes granted hosts.
+- **Re-prompting.** Anything beyond the grant is blocked, and CLU asks for exactly what was refused. If you allow it, the action runs again from the start.
+- **Protected places.** Keys and credentials, shell startup files, Keychains, Mail, Messages, CLU's own data and the action log are never reachable from commands, whatever is granted.
+- **Untrusted turns** still never run without asking, whatever is granted.
+
+### Added
+
+- **Action log.** `~/Library/Logs/CLU/actions.log` replaces `dispatch.log`. It's append-only and owner-only, and records every proposal, approval, grant, denial, block, execution, re-prompt, revocation and expiry, plus the model's file-tool reads. Each entry is hash-chained to the one before it, and **Settings > Permissions > Verify** detects edits, deletions, reordering and truncation.
+- **Tests** for scope escapes, run for real under the sandbox on macOS:
+  - path traversal and symlinks out of a granted folder;
+  - network calls without a grant, and to hosts that weren't granted;
+  - AppleScript targeting apps that weren't granted;
+  - subprocesses and nested sandboxes trying to exceed the parent's grant;
+  - log tampering.
+
+### Security
+
+- Commands run with a clean environment, so the app's own environment variables are no longer passed to them. Shells start without startup files.
+- `open` and SSH-based tools are refused, because they can't be limited to granted scopes.
+
 ## 2.2 (December 2026)
 
 ### Added

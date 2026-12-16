@@ -1,12 +1,12 @@
 # Security design and threat model
 
-This document explains what CLU protects, what it trusts, the attacks it is designed around, and its known limits. It describes version 2.2.
+This document explains what CLU protects, what it trusts, the attacks it is designed around, and its known limits. It describes the current `main` branch, including the capability-based gate listed under Unreleased in the changelog.
 
 ## What we protect
 
 | Asset | Why it matters |
 | --- | --- |
-| Your Mac | CLU can run shell, Python, JavaScript and AppleScript with your user's permissions. |
+| Your Mac | CLU can run shell, Python, JavaScript and AppleScript, inside a sandbox limited to what you grant. |
 | Your files | The model can read documents in your home folder through read-only tools. |
 | Conversations | Chats often contain personal or work information. |
 | Memory and style notes | `~/CLU-memory.md` and your writing-style notes hold things you chose to save about yourself. |
@@ -30,17 +30,137 @@ This document explains what CLU protects, what it trusts, the attacks it is desi
 
 ### 1. The model proposes harmful code
 
-A wrong or manipulated reply could suggest code that deletes files, leaks data or changes system settings.
+A wrong or manipulated reply could suggest code that deletes files, leaks data or changes system settings. CLU's answer is **capabilities**: each action may touch only what it declared and you granted, and macOS enforces that on the process and everything it starts. What the command text looks like is a second signal, not the control.
 
-- **One gate for everything.** Every execution goes through `DispatchManager.propose`. There is no other path to run code, so approval, risk checks and logging cannot be skipped by a new feature. Whether an action may run unasked is decided by one function, `DispatchManager.shouldAutoApprove`, and which ceiling applies by `DispatchTrigger`; both are unit-tested.
-- **Risk classification.** Each action is classed as safe, normal or high risk. Before matching, shell commands are normalised the way a shell would read them: case, quotes, backslashes, line continuations, tabs, non-breaking and zero-width characters, and directory prefixes such as `/bin/` are all folded away, so `r"m"  -rf`, `/bin/rm -rf` and `rm\t-rf` read as `rm -rf`.
-- **What counts as high risk.** Deleting (`rm` with flags or wildcards, `find -delete`, `shred`), disks (`dd`, `mkfs`, `diskutil erase`), privilege (`sudo`, `doas`, `su`, setuid, `chmod 777`), persistence (`launchctl`, `crontab`, LaunchAgents, writes to `.zshrc` and other startup files), system settings (`defaults write`, `csrutil`, `tccutil`, `security`, `xattr -d`), the network (`curl`, `wget`, `ssh`, `nc`, `/dev/tcp`), code the checker can't see (`| sh`, `bash -c`, `python -c`, `eval`, `osascript`, `base64 -d`, a command named by a variable), and stopping things (`kill -9`, `killall`, `shutdown`). Scripts are checked for file deletion, process spawning, network access, dynamic code and decoding. AppleScript that runs shell commands, deletes, logs out or **sends** mail or messages is high risk.
-- **Safe is narrow.** Only a short allowlist of read-only commands (`ls`, `pwd`, `date`, `df` and similar) is safe, and only as a single command: chaining, pipes or redirection remove that status, and so does touching key or credential files. `env` and `printenv` are not on the list.
-- **High risk always asks.** No setting or caller can auto-approve a high-risk action. The approval sheet shows the exact code, the risk level and why it is being proposed.
-- **Pressing Run is consent.** Pressing **Run** on a code block runs safe and normal code straight away; high-risk code still shows the approval sheet.
-- **Auto-run is off by default.** When enabled, it only auto-approves safe and normal code from turns you typed yourself that did not draw on web pages, selected text, documents or files.
-- **Bounded execution.** Each run has a 300-second timeout and only one approval can be pending at a time.
-- **Audit log.** Every proposal, decision and result is appended to `~/Library/Logs/CLU/dispatch.log`.
+#### The capability model
+
+There are four kinds of capability:
+
+| Capability | Scope | Shown on the sheet as |
+| --- | --- | --- |
+| `filesystem` | One folder, read or read-and-write | "Read files in ~/Documents" / "Read and change files in ~/Projects/site" |
+| `network` | One host: exact (`api.github.com`), subdomains (`*.github.com`) or host and port (`localhost:11434`). A plain host covers ports 80 and 443 only | "Connect to api.github.com" |
+| `shell` | Running processes, with one working folder they may read and change | "Run commands in ~/Projects/site" or "…in a temporary workspace" |
+| `appleScript` | Sending Apple Events to one app, by bundle ID | "Control Finder" |
+
+Python and JavaScript run as processes, so they need a `shell` capability like any command. Keyboard and mouse automation counts as controlling System Events. It is approved one action at a time and never remembered.
+
+Paths are compared the way the kernel sees them: absolute, with `..` removed and symlinks resolved. So `~/Projects/../.ssh`, and a symlink inside a granted folder that points out of it, are both outside the grant. Folder scopes match whole path components, so `~/Projects2` is not inside `~/Projects`.
+
+#### 1. Declare
+
+Before anything runs, `CapabilityInference` reads the action and declares what it needs:
+
+- **Shell commands:** files from paths and redirections, read or write depending on the command and the argument's position; the working folder from a leading `cd`; hosts from URLs and package managers (pip, npm, brew, gem, cargo, go); nested `bash -c`, `eval`, `$(…)` and `osascript -e`.
+- **Python and JavaScript:** path and URL literals, with writes recognised from the calls on the same line.
+- **AppleScript:** `tell application …` targets resolved to installed apps; paths; `do shell script`, read as a shell command.
+
+The default working folder is the folder attached to the chat. If there isn't one, it's a per-task temporary workspace.
+
+Some things are refused outright and never reach the sheet:
+
+- protected places (below);
+- tools that open connections CLU can't limit to named hosts (`ssh`, `scp`, `nc`, `telnet`, `git@…` remotes);
+- `open`, which would start apps outside the sandbox;
+- AppleScript targeting an app that isn't installed.
+
+#### 2. Decide
+
+`DispatchManager.propose` remains the single gate. `DispatchManager.decide` is one tested function. An action runs without asking only when **all** of these hold:
+
+- nothing rules it out;
+- the turn is trusted;
+- its risk is below high and within the caller's ceiling (Run button: normal; auto-run: normal, or nothing for untrusted turns);
+- **every capability it needs is already granted for this task.**
+
+Otherwise the approval sheet appears.
+
+#### 3. Grant
+
+The sheet lists the scope first, in plain language. Capabilities already granted are marked as such and broad ones are flagged. Then it says how long the grant lasts, and shows the exact command underneath.
+
+- Approving grants the new capabilities **for this chat, for 30 minutes**. Task grants live in memory only, so quitting CLU ends them.
+- **"Remember for 30 days"** is off by default. Remembered grants are saved owner-only, listed in **Settings > Permissions** with their expiry, and can be revoked one by one or all at once.
+- Nothing is granted silently, and nothing is granted forever.
+
+#### 4. Enforce
+
+`SandboxRunner` starts every process action under `/usr/bin/sandbox-exec` with a Seatbelt profile built from the action's capabilities (`SandboxProfile`).
+
+**Files**
+- Everything is denied by default.
+- Programs may run and read the system files they need. Home folders, external volumes and other temp files are unreadable.
+- Granted folders are readable. Folders granted read-and-write, the working folder and the action's own temp folder are writable.
+- **Protected places are denied last**, so no grant can reach them, not even a grant of the whole home folder:
+  - credentials (`.ssh`, `.gnupg`, `.aws`, cloud CLI configs, `.netrc`, shell startup files, which often hold API keys);
+  - Keychains, Mail, Messages, Safari, Contacts, Calendars;
+  - CLU's own data and its action log.
+- Places that would let a script run again later (`LaunchAgents`, `LaunchDaemons`, `Preferences`) and CLU's memory file are never writable.
+
+**Child processes**
+- The kernel applies the profile to every process the action starts: shells calling shells, interpreters started from scripts, `do shell script`. A child can add a stricter sandbox but never loosen this one; a nested `sandbox-exec` with `(allow default)` still can't write outside the grant.
+- Opening apps (`lsopen`) is never allowed, so a command can't escape by launching something unsandboxed.
+
+**Network**
+- The profile allows outbound connections only to a local `EgressProxy` started for that action.
+- The proxy passes HTTPS tunnels and plain HTTP requests to granted hosts only. It answers anything else with 403 and records the host.
+- DNS isn't reachable either, so tools that ignore the proxy settings simply can't connect.
+
+**Apple Events**
+- Allowed only to the bundle IDs granted.
+
+**Process setup**
+- Each process gets a clean environment, so the app's own variables and any secrets in them aren't passed on.
+- Shells start without startup files.
+- Each action gets a fresh temp folder.
+- Fail closed: if `sandbox-exec` is missing, nothing runs.
+
+#### 5. Re-prompt or block
+
+After a run, CLU looks for anything the sandbox refused:
+
+- **Hosts:** exactly, from the proxy.
+- **Paths:** best effort, from "Operation not permitted" messages.
+
+If something was refused, the sheet appears again, explains what the action tried to reach, and asks for just that. If you allow it, the action **runs again from the start**. Protected places are never offered. This happens at most twice per action; after that, or if you deny, the result stands as blocked.
+
+#### Risk classification, as a second signal
+
+Each action is still classed as safe, normal or high risk from its text. High risk always asks, whatever is granted.
+
+Before matching, shell commands are normalised the way a shell would read them: case, quotes, backslashes, line continuations, tabs, non-breaking and zero-width characters, and directory prefixes such as `/bin/` are all folded away. So `r"m"  -rf`, `/bin/rm -rf` and `rm\t-rf` all read as `rm -rf`.
+
+High risk covers:
+- deleting: `rm` with flags or wildcards, `find -delete`, `shred`;
+- disks: `dd`, `mkfs`, `diskutil erase`;
+- privilege: `sudo`, `doas`, `su`, setuid, `chmod 777`;
+- persistence: `launchctl`, `crontab`;
+- system settings: `defaults write`, `csrutil`, `tccutil`, `security`;
+- network tools: `curl`, `wget`, `ssh`, `nc`;
+- code the checker can't see: `| sh`, `bash -c`, `python -c`, `eval`, `base64 -d`, a command named by a variable;
+- stopping things: `kill -9`, `killall`, `shutdown`;
+- AppleScript that runs shell commands, deletes, logs out or **sends** mail or messages.
+
+#### Action log
+
+`~/Library/Logs/CLU/actions.log` is append-only, owner-only (`0600` in a `0700` folder) and one JSON object per line.
+
+**What it records**
+- every proposal, with its declared scope and risk;
+- every automatic or manual approval, grant, denial, block, execution (scope and exit status, plus any refused hosts or paths), re-prompt, revocation and expiry;
+- the model's file-tool reads.
+
+**How tampering shows**
+- Each entry stores the SHA-256 of the entry before it, and its own hash over the entry with keys sorted.
+- Changing, deleting or reordering any entry breaks the chain from that point. Re-hashing an edited entry breaks the next link.
+- The newest sequence number and hash are also stored outside the file, so cutting entries off the end, or deleting the file, is detected.
+- **Settings > Permissions > Verify** walks the chain and says where it breaks.
+- Sandboxed code can never write to the log.
+
+#### Other limits
+
+- **Bounded execution.** Each run has a 300-second timeout, and only one approval can be pending at a time.
+- **Auto-run is off by default.**
 
 ### 2. Prompt injection
 
@@ -85,15 +205,35 @@ The model can call four read-only tools: `list_directory`, `read_file`, `search_
 
 ## Verification
 
-- **Tests.** `Tests/CLUTests/CLUSecurityTests.swift` holds evasion cases for each rule above, false-alarm checks for ordinary commands, a prompt-injection scenario in which a web-influenced reply contains a `curl | sh` block with auto-run on, and checks that fences can't be closed from inside. `CLUDocumentTests.swift` covers the file-tool path policy and folder indexing. They run on every push.
+- **Tests.** They run on every push.
+  - `Tests/CLUTests/CLUSecurityTests.swift`:
+    - evasion cases for each risk rule;
+    - false-alarm checks for ordinary commands;
+    - a prompt-injection scenario in which a web-influenced reply contains a `curl | sh` block with auto-run on;
+    - checks that fences can't be closed from inside.
+  - `CLUCapabilityTests.swift`, the capability gate:
+    - **real escape attempts run under the sandbox on macOS:** writing and reading outside a granted folder, `../` traversal, a symlink out of the grant, Python and nested shells writing outside the parent's grant, a nested `sandbox-exec` trying to widen it, network calls with no grant, and a connection to a host that wasn't granted;
+    - protected places under a whole-home grant;
+    - environment hygiene;
+    - coverage, inference and decision rules;
+    - AppleScript targeting an app that wasn't granted;
+    - profile generation, including attempts to inject rules through folder names;
+    - **action-log tampering:** edits, re-hashed edits, deletions, reordering, truncation and a deleted file are all detected.
+  - `CLUDocumentTests.swift`: the file-tool path policy and folder indexing.
 - **CodeQL** scans the Swift code on every change to `main`, on pull requests and weekly.
 
 ## Known limitations
 
 These are deliberate trade-offs or open work, stated plainly:
 
-- **Not sandboxed.** CLU runs with your user's permissions so it can automate your Mac. The approval gate is the control, not an OS sandbox.
-- **Pattern checks are a safety net, not a guarantee.** Code can always be written to look harmless. That is why pressing **Run** is a deliberate act and why untrusted turns never auto-run. Read code before running it.
+- **`sandbox-exec` is deprecated.** Apple marks the command-line sandbox as deprecated, though it still works and other developer tools depend on it. If a future macOS removes it, CLU stops running commands (fail closed) until the enforcement moves to another mechanism. The roadmap tracks this.
+- **Declared scope is a best reading.** CLU works out an action's needs from its text, so it can under-declare. That can only make an action fail and re-prompt; the sandbox never allows what wasn't granted. It can also over-declare, for example a whole folder when a script touches one file in it. Scopes are folders by design.
+- **File re-prompts are best effort.** Hosts refused by the proxy are known exactly. Refused paths are recovered from error messages, so a program that hides its errors is simply blocked, with no offer to widen.
+- **An app grant is that app's power.** Allowing AppleScript to control Safari or Mail lets the script do anything those apps can do, including Safari loading pages outside CLU's network scope. The sheet names the app, and System Events is flagged as broad.
+- **Only HTTP and HTTPS reach the network.** SSH, raw sockets and other protocols are blocked rather than scoped.
+- **Plain AppleScript dialogs and notifications** (`display dialog` outside a `tell` block) can't reach the window server from inside the sandbox. Tell an app to show them instead.
+- **The log is tamper-evident, not tamper-proof.** A program running as you could rewrite the whole log and its stored head together. The chain catches edits, deletions, reordering and truncation. Anchoring the head outside the Mac is on the roadmap.
+- **Risk patterns are a second signal.** Code can always be written to look harmless; the sandbox, not the pattern check, is what limits it.
 - **Labels don't bind the model.** Fencing untrusted text makes injection much less likely to work, but a local model can still be talked into things. The approval gate, not the model, is what stops harm.
 - **Encryption protects files at rest, not a running session.** Anything running as your user while CLU is open can ask the Keychain for the key (macOS asks you first). The memory file stays plain text so you can edit it.
 - **Keychain prompts after rebuilds.** Ad hoc signatures change on every build, so macOS may ask again whether CLU can use its key. Signing builds with a self-signed certificate (see [SETUP.md](SETUP.md)) keeps the identity stable.

@@ -1,3 +1,5 @@
+> **Note:** this document describes the original command-based gate. Since the capability-based gate (see the changelog under Unreleased), actions declare the capabilities they need, run in the macOS sandbox, and are recorded in the hash-chained `~/Library/Logs/CLU/actions.log`. [SECURITY_DESIGN.md](SECURITY_DESIGN.md) is the current description.
+
 # CLU — Dispatch Layer: permissions, entitlements & distribution
 
 This document covers the system-control ("Dispatch") architecture added in

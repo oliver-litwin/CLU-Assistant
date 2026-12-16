@@ -78,7 +78,7 @@ You will also need [Ollama](https://ollama.com/download). On first launch CLU ch
 - **Chat with your files.** Drop a folder on the chat and CLU searches it (text, code, PDF and Word) for the passages that answer each message. With **Looks at your files** on, it can also open folders, read documents and run Spotlight searches by itself: read-only, inside your home folder, never keys, passwords, mail or messages.
 - **Memory.** Save any reply to memory, and manage everything it knows in **Settings > Persistent Memory > Manage**. Turn on **Smart recall** to match memories and documents by meaning using a small local embedding model (`nomic-embed-text`).
 - **Writes like you.** Paste a few emails or messages and CLU learns your style for drafts you'll send as yourself. Only the style notes are kept.
-- **Gets things done.** CLU can run shell, Python, JavaScript and AppleScript it writes. Every action goes through one approval gate with risk levels; high-risk actions always ask first, and everything is logged to `~/Library/Logs/CLU/dispatch.log`.
+- **Gets things done, inside limits you set.** CLU can run shell, Python, JavaScript and AppleScript it writes. Each action asks for exactly the folders, websites and apps it needs, in plain language. It runs in the macOS sandbox limited to what you allowed, and every step goes into a tamper-evident action log.
 - **Optional encryption.** Encrypt chat history with AES-256, with the key kept in your Keychain.
 - **Long chats.** History is trimmed to fit the model's context window, newest first, so instructions and memory are never the part that gets cut.
 - **Web, when you want it.** Paste a link and CLU reads the page. Optional web search uses [Serper](https://serper.dev) with your own API key (stored in the Keychain). Search queries are the only thing sent to a third party, and only when search is configured.
@@ -171,7 +171,9 @@ GOOGLE_CLIENT_SECRET="..."
 | `Sources/MemoryManagerView.swift`, `StyleProfile.swift`, `WritingStyleView.swift` | Memory manager and Write Like Me |
 | `Sources/DocumentLibrary.swift`, `LocalTools.swift` | Chat with a folder; the model's read-only file tools |
 | `Sources/PrivateFile.swift`, `AtRestCrypto.swift` | Owner-only atomic writes; optional chat encryption |
-| `Sources/DispatchManager.swift`, `ProcessRunner.swift`, `Permissions.swift` | The approval gate for running code |
+| `Sources/DispatchManager.swift`, `DispatchConfirmView.swift` | The approval gate and its sheet |
+| `Sources/Capabilities.swift`, `CapabilityInference.swift`, `GrantStore.swift` | Capabilities, what each action needs, and what you've granted |
+| `Sources/SandboxRunner.swift`, `SandboxProfile.swift`, `EgressProxy.swift`, `ActionLog.swift` | Sandboxed execution, the network proxy and the hash-chained action log |
 | `Sources/Attention*.swift`, `GoogleOAuthService.swift` | Attention Board |
 | `build-app.command`, `package-release.command`, `run-tests.command`, `demo-mode.command` | Build, release, test and demo scripts |
 | `.github/workflows/` | Build and test on every push, CodeQL scanning, and release builds when a version tag is pushed |
@@ -191,7 +193,7 @@ GOOGLE_CLIENT_SECRET="..."
 
 ## Security
 
-CLU runs AI-written code and can read your files, so every action goes through one approval gate, high-risk code always asks first, and nothing from web pages, documents or selected text can trigger code on its own. Read the [security design and threat model](docs/SECURITY_DESIGN.md), and report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+CLU runs AI-written code and can read your files. So every action goes through one approval gate and asks for exactly the folders, websites and apps it needs. It runs in the macOS sandbox limited to those, high-risk code always asks first, and nothing from web pages, documents or selected text can trigger code on its own. Read the [security design and threat model](docs/SECURITY_DESIGN.md), and report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

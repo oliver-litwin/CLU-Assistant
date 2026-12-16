@@ -28,7 +28,7 @@ final class EgressProxy: @unchecked Sendable {
     private let queue = DispatchQueue(label: "clu.egress-proxy")
     private let lock = NSLock()
     private var listener: NWListener?
-    private var open: [ObjectIdentifier: NWConnection] = [:]   // touched on `queue` only
+    private var connections: [ObjectIdentifier: NWConnection] = [:]   // touched on `queue` only
     private var denied: [String] = []
     private var used: [String] = []
 
@@ -88,21 +88,21 @@ final class EgressProxy: @unchecked Sendable {
         queue.sync {
             listener?.cancel()
             listener = nil
-            for connection in open.values { connection.cancel() }
-            open.removeAll()
+            for connection in connections.values { connection.cancel() }
+            connections.removeAll()
         }
     }
 
     // MARK: Connections
 
     private func track(_ connection: NWConnection) {
-        open[ObjectIdentifier(connection)] = connection
+        connections[ObjectIdentifier(connection)] = connection
     }
 
     private func close(_ connections: NWConnection...) {
         for connection in connections {
             connection.cancel()
-            open.removeValue(forKey: ObjectIdentifier(connection))
+            connections.removeValue(forKey: ObjectIdentifier(connection))
         }
     }
 

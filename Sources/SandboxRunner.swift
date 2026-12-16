@@ -89,9 +89,10 @@ enum SandboxRunner {
         guard isAvailable else {
             return failed("macOS's sandbox tool (\(sandboxExec)) is missing, so CLU won't run commands.")
         }
-        guard let (program, arguments) = command(for: action) else {
+        guard let command = command(for: action) else {
             return failed("This action doesn't run as a process.")
         }
+        let (program, arguments) = command
 
         // Fresh temp folder for this action.
         let temp = CapabilityPath.normalize((workspace as NSString).appendingPathComponent(".tmp-\(UUID().uuidString)"))
