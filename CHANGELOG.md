@@ -13,11 +13,11 @@ The approval gate no longer decides from what a command looks like. It decides f
 - **Four kinds of capability:**
   - files: read, or read and change, one folder;
   - network: named hosts;
-  - shell: running commands in one working folder;
+  - shell: running commands and changing files in one working folder;
   - AppleScript: controlling named apps.
 
   Every proposed action declares the capabilities it needs. CLU works them out from paths, redirections, URLs, package managers, `cd`, `tell application` targets and nested shells.
-- **New approval sheet.** It lists the scope in plain language first, for example "Read and change files in ~/Projects/site" or "Connect to api.github.com". Then how long the grant lasts, then the exact command underneath.
+- **New approval sheet.** It lists the scope in plain language first, for example "Read and change files in ~/Projects/site" or "Connect to api.github.com". Then how long the grant lasts, then the exact command underneath. "Remember for 30 days" sits beside Deny and Allow, so it can't scroll out of view.
 - **Per-chat grants.** They last 30 minutes. "Remember for 30 days" is an explicit choice, and remembered grants are listed in the new **Settings > Permissions**, where they can be revoked. Nothing is granted silently or forever.
 - **Sandboxed execution.** Every command, script and AppleScript runs in the macOS sandbox, limited to its granted capabilities. The kernel applies the limits to everything it starts as well, so scripts calling scripts can't go further.
 - **Filtered network.** It goes only through a local proxy that passes granted hosts.

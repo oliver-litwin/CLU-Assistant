@@ -1,13 +1,12 @@
-<p align="center">
-  <img src="docs/assets/logo.png" alt="CLU logo" width="180">
-</p>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-hero-dark.png">
+    <img alt="CLU, Codified Likeness Utility: a private AI assistant for the Mac. Local models. Your memory. Your machine." src="docs/assets/readme-hero-light.png" width="880">
+  </picture>
+</h1>
 
-<h1 align="center">CLU</h1>
-
 <p align="center">
-  <strong>Codified Likeness Utility</strong><br>
-  A private AI assistant for the Mac that does real work, inside limits you set.<br>
-  Local models. Your memory. Your machine.
+  A private AI assistant for the Mac that does real work, inside limits you set.
 </p>
 
 <p align="center">
@@ -104,6 +103,16 @@ No account. No cloud. No subscription.
 
 An assistant that runs code needs limits you can see and trust. CLU doesn't judge a command by how it looks. It works out what the command can **touch**, asks you for exactly that, and has macOS enforce it.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-flow-dark.png">
+    <img alt="Five steps: the model writes code, CLU finds the scope, you approve it, macOS enforces it, and you see what ran. Every step goes into a hash-chained action log." src="docs/assets/readme-flow-light.png" width="880">
+  </picture>
+</p>
+
+<details>
+<summary>Text version of the diagram</summary>
+
 ```mermaid
 flowchart TD
     A["Model writes code"] --> B["CLU works out<br>what it can touch"]
@@ -117,6 +126,8 @@ flowchart TD
     E --> R["Result card"]
     E -. "needs more" .-> D
 ```
+
+</details>
 
 - **You see the scope, not just the command.** The approval sheet says "Read files in ~/Projects/site" or "Connect to api.github.com" first, with the exact command underneath.
 - **The kernel enforces it.** Every command runs under a sandbox profile built from your grant. Anything it starts inherits the same limits, so scripts calling scripts can't go further. Network traffic goes through a local proxy that only passes the hosts you allowed.
