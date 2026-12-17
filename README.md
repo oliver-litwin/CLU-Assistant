@@ -151,6 +151,8 @@ The app is signed ad hoc, not notarized, so macOS blocks it the first time. To o
 
 You'll also need [Ollama](https://ollama.com/download). On first launch CLU checks for it and offers to download a model sized for your Mac. If you'd rather not run an unsigned app, [build it from source](#build-from-source).
 
+For the model CLU was tuned with, run `ollama pull cluassistant/clu` and select **cluassistant/clu** in Settings. It is based on Qwen2.5-VL 8.3B, is vision capable, and needs about 6 GB of memory.
+
 ## Features
 
 - **Local and private.** Chats are stored in `~/Library/Application Support/CLU/`, readable only by you. Memory lives in `~/CLU-memory.md`. With the default settings, nothing is sent anywhere except to Ollama on your own Mac, and Settings warns you if you point CLU at a server elsewhere.
